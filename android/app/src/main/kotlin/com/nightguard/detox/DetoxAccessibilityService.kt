@@ -134,6 +134,16 @@ class DetoxAccessibilityService : AccessibilityService() {
                 if (changed) {
                     ScreenGuardController.notifyForegroundAppChanged(eventPkg)
                 }
+                if (DetoxOverlayService.isEscapeActive) {
+                    DetoxOverlayService.notifyForegroundAppChanged(eventPkg)
+                }
+            }
+            if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                DetoxOverlayService.isEscapeActive &&
+                eventPkg == "com.android.systemui" &&
+                event.className?.toString()?.contains("Recents", ignoreCase = true) == true
+            ) {
+                DetoxOverlayService.notifyForegroundAppChanged("com.android.systemui.recents")
             }
 
             val currentSettings = if (::prefs.isInitialized) prefs else null
