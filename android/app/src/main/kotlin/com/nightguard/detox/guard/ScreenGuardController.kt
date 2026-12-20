@@ -91,10 +91,20 @@ object ScreenGuardController {
     }
 
     fun getStatsSnapshot(context: Context, settings: DetoxSettingsRepository): GuardStats {
+        settings.reconcileCooldowns()
+        if (isRunning && !settings.isScreenGuardEnabled) {
+            ScreenGuardService.cancelInterruptedNotification(context)
+            stop(context.applicationContext, reason = "")
+        }
         val current = statsRef.get()
         val interrupted = !current.isRunning &&
             settings.isScreenGuardEnabled &&
             Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+        val disableUnlockAt = if (settings.isScreenGuardEnabled) {
+            settings.getScreenGuardDisableUnlockAtMillis()
+        } else {
+            0L
+        }
         val resolvedReason = when {
             current.isRunning -> ""
             current.lastStopReason.isNotBlank() -> current.lastStopReason
@@ -106,6 +116,7 @@ object ScreenGuardController {
             modelsReady = ModelAssetStager.areModelsBundled(context),
             lastStopReason = resolvedReason,
             wasInterrupted = interrupted,
+            disableUnlockAtMillis = disableUnlockAt,
             oemManufacturer = OemAutostartHelper.manufacturerDisplayName()
         )
     }
@@ -294,6 +305,15 @@ object ScreenGuardController {
 
     private fun handleUserPresent() {
         try {
+            val p = prefs
+            if (p != null) {
+                p.reconcileCooldowns()
+                if (!p.isScreenGuardEnabled) {
+                    appContext?.let { ScreenGuardService.cancelInterruptedNotification(it) }
+                    stop(appContext, reason = "")
+                    return
+                }
+            }
             val c: ScreenFrameCapturer?
             synchronized(lock) {
                 if (!isRunning) return
@@ -319,6 +339,15 @@ object ScreenGuardController {
 
         pollingJob = scope.launch {
             while (isActive && isRunning && !isPausedScreenOff) {
+                val p = prefs
+                if (p != null) {
+                    p.reconcileCooldowns()
+                    if (!p.isScreenGuardEnabled) {
+                        appContext?.let { ScreenGuardService.cancelInterruptedNotification(it) }
+                        stop(appContext, reason = "")
+                        break
+                    }
+                }
                 if (!pm.isInteractive) {
                     handleScreenOff()
                     break
@@ -420,6 +449,11 @@ object ScreenGuardController {
                 lastScreenSecure = pipe?.lastScreenSecure ?: false,
                 lastStopReason = if (running) "" else lastStopReason,
                 wasInterrupted = interrupted,
+                disableUnlockAtMillis = if (p?.isScreenGuardEnabled == true) {
+                    p.getScreenGuardDisableUnlockAtMillis()
+                } else {
+                    0L
+                },
                 oemManufacturer = OemAutostartHelper.manufacturerDisplayName()
             )
         )

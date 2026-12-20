@@ -53,6 +53,20 @@ class ScreenGuardRepositoryImpl implements ScreenGuardRepository {
   }
 
   @override
+  Future<bool> cancelDisableCooldown() async {
+    try {
+      return await _dataSource.cancelDisableCooldown();
+    } on ScreenGuardException {
+      rethrow;
+    } on PlatformException catch (e) {
+      throw ScreenGuardException(
+        e.message ?? e.code,
+        code: e.code,
+      );
+    }
+  }
+
+  @override
   Future<bool> setStrictMode(bool enabled) async {
     try {
       return await _dataSource.setStrictMode(enabled);

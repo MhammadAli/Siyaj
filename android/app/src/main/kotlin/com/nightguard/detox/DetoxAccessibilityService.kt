@@ -100,8 +100,9 @@ class DetoxAccessibilityService : AccessibilityService() {
                 }
             }
 
+            prefs.reconcileCooldowns()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                DetoxPreferences(applicationContext).isScreenGuardEnabled &&
+                prefs.isScreenGuardEnabled &&
                 Settings.canDrawOverlays(applicationContext) &&
                 ModelAssetStager.areModelsBundled(applicationContext)
             ) {

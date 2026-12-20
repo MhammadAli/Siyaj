@@ -85,6 +85,12 @@ interface DetoxSettingsRepository {
 
     fun getPreventUninstallUnlockAtMillis(): Long = 0L
 
+    fun startScreenGuardDisableCooldown(): Long = 0L
+
+    fun cancelScreenGuardDisableCooldown() {}
+
+    fun getScreenGuardDisableUnlockAtMillis(): Long = 0L
+
     fun startCategoryDisableCooldown(category: String): Long = 0L
 
     fun cancelCategoryDisableCooldown(category: String) {}

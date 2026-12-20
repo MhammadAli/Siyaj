@@ -19,6 +19,7 @@ class ScreenGuardStatus {
   final bool lastScreenSecure;
   final String lastStopReason;
   final bool wasInterrupted;
+  final int? disableUnlockAtMillis;
   final String oemManufacturer;
 
   const ScreenGuardStatus({
@@ -41,6 +42,7 @@ class ScreenGuardStatus {
     this.lastScreenSecure = false,
     this.lastStopReason = '',
     this.wasInterrupted = false,
+    this.disableUnlockAtMillis,
     required this.oemManufacturer,
   });
 
@@ -64,9 +66,14 @@ class ScreenGuardStatus {
       lastScreenSecure = false,
       lastStopReason = '',
       wasInterrupted = false,
+      disableUnlockAtMillis = null,
       oemManufacturer = 'Android';
 
+  bool get isPendingDisable =>
+      disableUnlockAtMillis != null && disableUnlockAtMillis! > 0;
+
   factory ScreenGuardStatus.fromMap(Map<Object?, Object?> map) {
+    final rawUnlock = (map['disableUnlockAtMillis'] as num?)?.toInt();
     return ScreenGuardStatus(
       isRunning: map['isRunning'] as bool? ?? false,
       isPausedScreenOff: map['isPausedScreenOff'] as bool? ?? false,
@@ -87,6 +94,8 @@ class ScreenGuardStatus {
       lastScreenSecure: map['lastScreenSecure'] as bool? ?? false,
       lastStopReason: map['lastStopReason'] as String? ?? '',
       wasInterrupted: map['wasInterrupted'] as bool? ?? false,
+      disableUnlockAtMillis:
+          (rawUnlock != null && rawUnlock > 0) ? rawUnlock : null,
       oemManufacturer: map['oemManufacturer'] as String? ?? 'Android',
     );
   }
@@ -119,6 +128,8 @@ class ScreenGuardStatus {
     bool? lastScreenSecure,
     String? lastStopReason,
     bool? wasInterrupted,
+    int? disableUnlockAtMillis,
+    bool clearDisableUnlockAt = false,
     String? oemManufacturer,
   }) {
     return ScreenGuardStatus(
@@ -141,6 +152,9 @@ class ScreenGuardStatus {
       lastScreenSecure: lastScreenSecure ?? this.lastScreenSecure,
       lastStopReason: lastStopReason ?? this.lastStopReason,
       wasInterrupted: wasInterrupted ?? this.wasInterrupted,
+      disableUnlockAtMillis: clearDisableUnlockAt
+          ? null
+          : (disableUnlockAtMillis ?? this.disableUnlockAtMillis),
       oemManufacturer: oemManufacturer ?? this.oemManufacturer,
     );
   }
@@ -168,11 +182,12 @@ class ScreenGuardStatus {
         other.lastScreenSecure == lastScreenSecure &&
         other.lastStopReason == lastStopReason &&
         other.wasInterrupted == wasInterrupted &&
+        other.disableUnlockAtMillis == disableUnlockAtMillis &&
         other.oemManufacturer == oemManufacturer;
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     isRunning,
     isPausedScreenOff,
     isStrictMode,
@@ -192,6 +207,7 @@ class ScreenGuardStatus {
     lastScreenSecure,
     lastStopReason,
     wasInterrupted,
+    disableUnlockAtMillis,
     oemManufacturer,
-  );
+  ]);
 }

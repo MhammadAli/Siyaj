@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/exceptions/screen_guard_exception.dart';
+import '../../domain/usecases/cancel_screen_guard_disable.dart';
 import '../../domain/usecases/get_screen_guard_status.dart';
 import '../../domain/usecases/open_oem_battery_settings.dart';
 import '../../domain/usecases/set_screen_guard_strict_mode.dart';
@@ -12,6 +13,7 @@ class ScreenGuardCubit extends Cubit<ScreenGuardState> {
   final GetScreenGuardStatus _getScreenGuardStatus;
   final StartScreenGuard _startScreenGuard;
   final StopScreenGuard _stopScreenGuard;
+  final CancelScreenGuardDisable _cancelScreenGuardDisable;
   final SetScreenGuardStrictMode _setScreenGuardStrictMode;
   final OpenOemBatterySettings _openOemBatterySettings;
 
@@ -19,12 +21,14 @@ class ScreenGuardCubit extends Cubit<ScreenGuardState> {
     required GetScreenGuardStatus getScreenGuardStatus,
     required StartScreenGuard startScreenGuard,
     required StopScreenGuard stopScreenGuard,
+    required CancelScreenGuardDisable cancelScreenGuardDisable,
     required SetScreenGuardStrictMode setScreenGuardStrictMode,
     required OpenOemBatterySettings openOemBatterySettings,
   }) : this._(
          getScreenGuardStatus: getScreenGuardStatus,
          startScreenGuard: startScreenGuard,
          stopScreenGuard: stopScreenGuard,
+         cancelScreenGuardDisable: cancelScreenGuardDisable,
          setScreenGuardStrictMode: setScreenGuardStrictMode,
          openOemBatterySettings: openOemBatterySettings,
        );
@@ -33,6 +37,7 @@ class ScreenGuardCubit extends Cubit<ScreenGuardState> {
     required this._getScreenGuardStatus,
     required this._startScreenGuard,
     required this._stopScreenGuard,
+    required this._cancelScreenGuardDisable,
     required this._setScreenGuardStrictMode,
     required this._openOemBatterySettings,
   }) : super(const ScreenGuardState()) {
@@ -74,6 +79,27 @@ class ScreenGuardCubit extends Cubit<ScreenGuardState> {
         emit(
           state.copyWith(
             status: latestStatus,
+            isBusy: false,
+            errorMessage: _formatError(e),
+            errorCode: e is ScreenGuardException ? e.code : null,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> cancelDisableCooldown() async {
+    if (state.isBusy || isClosed) return;
+    emit(state.copyWith(isBusy: true, clearError: true));
+    try {
+      final updated = await _cancelScreenGuardDisable();
+      if (!isClosed) {
+        emit(state.copyWith(status: updated, isBusy: false, clearError: true));
+      }
+    } catch (e) {
+      if (!isClosed) {
+        emit(
+          state.copyWith(
             isBusy: false,
             errorMessage: _formatError(e),
             errorCode: e is ScreenGuardException ? e.code : null,

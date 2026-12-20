@@ -49,6 +49,7 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
         private const val KEY_PREVENT_UNINSTALL_ENABLED = "prevent_uninstall_enabled"
 
         const val COOLDOWN_KEY_PREVENT_UNINSTALL = "prevent_uninstall"
+        const val COOLDOWN_KEY_SCREEN_GUARD = "screen_guard"
         const val COOLDOWN_KEY_DRUGS = "drugs"
         const val COOLDOWN_KEY_GAMBLING = "gambling"
         const val COOLDOWN_KEY_DATING = "dating"
@@ -61,6 +62,7 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
 
         private val ALL_COOLDOWN_KEYS = listOf(
             COOLDOWN_KEY_PREVENT_UNINSTALL,
+            COOLDOWN_KEY_SCREEN_GUARD,
             COOLDOWN_KEY_DRUGS,
             COOLDOWN_KEY_GAMBLING,
             COOLDOWN_KEY_DATING
@@ -254,6 +256,42 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
         reconcileCooldowns(nowWallMs, nowElapsedMs)
         synchronized(cooldownLock) {
             val anchor = readAnchor(COOLDOWN_KEY_PREVENT_UNINSTALL) ?: return 0L
+            val remaining = CooldownState.evaluateRemainingMs(anchor, nowWallMs, nowElapsedMs)
+            return if (remaining > 0L) nowWallMs + remaining else 0L
+        }
+    }
+
+    override fun startScreenGuardDisableCooldown(): Long =
+        startScreenGuardDisableCooldown(System.currentTimeMillis(), SystemClock.elapsedRealtime())
+
+    fun startScreenGuardDisableCooldown(nowWallMs: Long, nowElapsedMs: Long): Long {
+        if (!isScreenGuardEnabled) return 0L
+        synchronized(cooldownLock) {
+            val existing = getScreenGuardDisableUnlockAtMillis(nowWallMs, nowElapsedMs)
+            if (existing > 0L) return existing
+            val anchor = CooldownState.start(
+                durationMs = CooldownState.SCREEN_GUARD_DISABLE_COOLDOWN_MS,
+                nowWallMs = nowWallMs,
+                nowElapsedMs = nowElapsedMs
+            )
+            writeAnchor(COOLDOWN_KEY_SCREEN_GUARD, anchor)
+            return nowWallMs + anchor.remainingAtAnchorMs
+        }
+    }
+
+    override fun cancelScreenGuardDisableCooldown() {
+        synchronized(cooldownLock) {
+            clearAnchor(COOLDOWN_KEY_SCREEN_GUARD)
+        }
+    }
+
+    override fun getScreenGuardDisableUnlockAtMillis(): Long =
+        getScreenGuardDisableUnlockAtMillis(System.currentTimeMillis(), SystemClock.elapsedRealtime())
+
+    fun getScreenGuardDisableUnlockAtMillis(nowWallMs: Long, nowElapsedMs: Long): Long {
+        reconcileCooldowns(nowWallMs, nowElapsedMs)
+        synchronized(cooldownLock) {
+            val anchor = readAnchor(COOLDOWN_KEY_SCREEN_GUARD) ?: return 0L
             val remaining = CooldownState.evaluateRemainingMs(anchor, nowWallMs, nowElapsedMs)
             return if (remaining > 0L) nowWallMs + remaining else 0L
         }
@@ -514,6 +552,7 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
     private fun setFeatureDisabledForCooldownKey(key: String) {
         when (key) {
             COOLDOWN_KEY_PREVENT_UNINSTALL -> isPreventUninstallEnabled = false
+            COOLDOWN_KEY_SCREEN_GUARD -> isScreenGuardEnabled = false
             COOLDOWN_KEY_DRUGS -> isDrugsBlockingEnabled = false
             COOLDOWN_KEY_GAMBLING -> isGamblingBlockingEnabled = false
             COOLDOWN_KEY_DATING -> isDatingBlockingEnabled = false

@@ -41,13 +41,26 @@ class ScreenGuardMethodCallHandler(
 
                 "stopScreenGuard" -> {
                     reconcileStaleActiveState()
+                    prefs.reconcileCooldowns()
                     if (prefs.isActive) {
                         result.success(false)
                         return
                     }
-                    prefs.isScreenGuardEnabled = false
-                    ScreenGuardService.cancelInterruptedNotification(activity)
-                    ScreenGuardController.stop(activity.applicationContext, reason = "")
+                    val currentlyRunning = ScreenGuardController.getStatsSnapshot(activity, prefs).isRunning
+                    if (!prefs.isScreenGuardEnabled && !currentlyRunning) {
+                        result.success(true)
+                        return
+                    }
+                    if (!prefs.isScreenGuardEnabled) {
+                        prefs.isScreenGuardEnabled = true
+                    }
+                    prefs.startScreenGuardDisableCooldown()
+                    result.success(true)
+                }
+
+                "cancelScreenGuardDisable" -> {
+                    prefs.reconcileCooldowns()
+                    prefs.cancelScreenGuardDisableCooldown()
                     result.success(true)
                 }
 
@@ -109,6 +122,7 @@ class ScreenGuardMethodCallHandler(
                 )
                 return
             }
+            prefs.cancelScreenGuardDisableCooldown()
             prefs.isScreenGuardEnabled = true
             val started = ScreenGuardController.startAccessibilityMode(activity.applicationContext)
             result.success(started)
@@ -163,6 +177,7 @@ class ScreenGuardMethodCallHandler(
                 return true
             }
 
+            prefs.cancelScreenGuardDisableCooldown()
             prefs.isScreenGuardEnabled = true
             ScreenGuardService.cancelInterruptedNotification(activity)
             ScreenGuardController.awaitProjectionStart(timeoutMs = 3_500L) { started, error ->
@@ -239,6 +254,7 @@ class ScreenGuardMethodCallHandler(
             "lastScreenSecure" to stats.lastScreenSecure,
             "lastStopReason" to stats.lastStopReason,
             "wasInterrupted" to stats.wasInterrupted,
+            "disableUnlockAtMillis" to stats.disableUnlockAtMillis,
             "oemManufacturer" to stats.oemManufacturer
         )
     }

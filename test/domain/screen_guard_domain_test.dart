@@ -5,6 +5,7 @@ import 'package:night_guard2/data/repositories/screen_guard_repository_impl.dart
 import 'package:night_guard2/domain/entities/screen_guard_status.dart';
 import 'package:night_guard2/domain/exceptions/screen_guard_exception.dart';
 import 'package:night_guard2/domain/repositories/screen_guard_repository.dart';
+import 'package:night_guard2/domain/usecases/cancel_screen_guard_disable.dart';
 import 'package:night_guard2/domain/usecases/set_screen_guard_strict_mode.dart';
 import 'package:night_guard2/domain/usecases/stop_screen_guard.dart';
 
@@ -33,11 +34,19 @@ class _StubDataSource implements ScreenGuardPlatformDataSource {
 
   @override
   Future<bool> stopGuard() async => false;
+
+  @override
+  Future<bool> cancelDisableCooldown() async {
+    status = status.copyWith(clearDisableUnlockAt: true);
+    return true;
+  }
 }
 
 class _RejectStopRepo implements ScreenGuardRepository {
+  ScreenGuardStatus status = const ScreenGuardStatus.initial();
+
   @override
-  Future<ScreenGuardStatus> getStatus() async => const ScreenGuardStatus.initial();
+  Future<ScreenGuardStatus> getStatus() async => status;
 
   @override
   Future<bool> openOemBatterySettings() async => true;
@@ -50,6 +59,12 @@ class _RejectStopRepo implements ScreenGuardRepository {
 
   @override
   Future<bool> stopGuard() async => false;
+
+  @override
+  Future<bool> cancelDisableCooldown() async {
+    status = status.copyWith(clearDisableUnlockAt: true);
+    return true;
+  }
 }
 
 void main() {
@@ -87,5 +102,43 @@ void main() {
       useCase(),
       throwsA(isA<ScreenGuardException>()),
     );
+  });
+
+  test('ScreenGuardStatus parses disableUnlockAtMillis and supports equality/hashCode', () {
+    final base = ScreenGuardStatus.fromMap({
+      'isRunning': true,
+      'disableUnlockAtMillis': 123456789,
+    });
+    expect(base.isPendingDisable, isTrue);
+    expect(base.disableUnlockAtMillis, 123456789);
+
+    final same = ScreenGuardStatus.fromMap({
+      'isRunning': true,
+      'disableUnlockAtMillis': 123456789,
+    });
+    expect(base, equals(same));
+    expect(base.hashCode, equals(same.hashCode));
+
+    final cleared = base.copyWith(clearDisableUnlockAt: true);
+    expect(cleared.isPendingDisable, isFalse);
+    expect(cleared.disableUnlockAtMillis, isNull);
+    expect(cleared, isNot(equals(base)));
+    expect(
+      ScreenGuardStatus.fromMap({'disableUnlockAtMillis': 0}).isPendingDisable,
+      isFalse,
+    );
+  });
+
+  test('CancelScreenGuardDisable clears pending disable cooldown', () async {
+    final repo = _RejectStopRepo()
+      ..status = const ScreenGuardStatus.initial().copyWith(
+        isRunning: true,
+        disableUnlockAtMillis: 999999,
+      );
+    final useCase = CancelScreenGuardDisable(repo);
+
+    final updated = await useCase();
+    expect(updated.isPendingDisable, isFalse);
+    expect(updated.disableUnlockAtMillis, isNull);
   });
 }

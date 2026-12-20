@@ -77,6 +77,7 @@ data class GuardStats(
     val lastScreenSecure: Boolean = false,
     val lastStopReason: String = "",
     val wasInterrupted: Boolean = false,
+    val disableUnlockAtMillis: Long = 0L,
     val oemManufacturer: String = ""
 )
 

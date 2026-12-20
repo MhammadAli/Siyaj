@@ -8,6 +8,8 @@ abstract interface class ScreenGuardRepository {
 
   Future<bool> stopGuard();
 
+  Future<bool> cancelDisableCooldown();
+
   Future<bool> setStrictMode(bool enabled);
 
   Future<bool> openOemBatterySettings();

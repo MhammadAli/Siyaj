@@ -9,6 +9,8 @@ abstract interface class ScreenGuardPlatformDataSource {
 
   Future<bool> stopGuard();
 
+  Future<bool> cancelDisableCooldown();
+
   Future<bool> setStrictMode(bool enabled);
 
   Future<bool> openOemBatterySettings();
@@ -46,6 +48,14 @@ class MethodChannelScreenGuardDataSource
   @override
   Future<bool> stopGuard() async {
     final result = await _channel.invokeMethod<bool>('stopScreenGuard');
+    return result ?? false;
+  }
+
+  @override
+  Future<bool> cancelDisableCooldown() async {
+    final result = await _channel.invokeMethod<bool>(
+      'cancelScreenGuardDisable',
+    );
     return result ?? false;
   }
 

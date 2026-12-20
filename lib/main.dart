@@ -8,6 +8,7 @@ import 'data/datasources/screen_guard_platform_datasource.dart';
 import 'data/repositories/detox_repository_impl.dart';
 import 'data/repositories/screen_guard_repository_impl.dart';
 import 'domain/usecases/cancel_detox_schedule.dart';
+import 'domain/usecases/cancel_screen_guard_disable.dart';
 import 'domain/usecases/get_detox_status.dart';
 import 'domain/usecases/get_screen_guard_status.dart';
 import 'domain/usecases/open_oem_battery_settings.dart';
@@ -60,6 +61,9 @@ void main() {
             ),
             startScreenGuard: const StartScreenGuard(screenGuardRepository),
             stopScreenGuard: const StopScreenGuard(screenGuardRepository),
+            cancelScreenGuardDisable: const CancelScreenGuardDisable(
+              screenGuardRepository,
+            ),
             setScreenGuardStrictMode: const SetScreenGuardStrictMode(
               screenGuardRepository,
             ),

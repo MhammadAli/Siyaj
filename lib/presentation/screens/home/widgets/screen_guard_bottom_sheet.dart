@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/night_guard_colors.dart';
+import '../../../../core/utils/time_formatter.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../core/widgets/surface_card.dart';
@@ -101,17 +102,23 @@ class _ScreenGuardBottomSheetState extends State<ScreenGuardBottomSheet> {
       builder: (context, state) {
         final cubit = context.read<ScreenGuardCubit>();
         final status = state.status;
+        final isPending = status.isPendingDisable;
+        final unlockAt = status.disableUnlockAtMillis;
         final isInterrupted =
             !status.isRunning &&
             (status.wasInterrupted || status.lastStopReason.isNotEmpty);
-        final pillColor = status.isRunning
+        final pillColor = isPending
+            ? NightGuardColors.amber
+            : status.isRunning
             ? (status.isPausedScreenOff
                   ? NightGuardColors.amber
                   : NightGuardColors.emerald)
             : isInterrupted
             ? NightGuardColors.amber
             : NightGuardColors.textMuted;
-        final pillLabel = status.isRunning
+        final pillLabel = isPending
+            ? 'Disabling'
+            : status.isRunning
             ? (status.isPausedScreenOff ? 'Paused' : 'Active')
             : isInterrupted
             ? 'Interrupted'
@@ -182,6 +189,15 @@ class _ScreenGuardBottomSheetState extends State<ScreenGuardBottomSheet> {
                     isAlert: true,
                   ),
                 ],
+                if (isPending && unlockAt != null) ...[
+                  const SizedBox(height: 14),
+                  InfoBanner(
+                    message:
+                        'AI Screen Guard will turn off automatically in ${TimeFormatter.formatRemainingCooldown(unlockAt)}. Protection stays active until then.',
+                    accentColor: NightGuardColors.amber,
+                    isAlert: true,
+                  ),
+                ],
                 if (isInterrupted) ...[
                   const SizedBox(height: 14),
                   InfoBanner(
@@ -218,30 +234,68 @@ class _ScreenGuardBottomSheetState extends State<ScreenGuardBottomSheet> {
                   ],
                 ],
                 const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed:
-                      state.isBusy ||
-                          (status.isRunning && effectiveSessionActive)
-                      ? null
-                      : cubit.toggleGuard,
-                  icon: Icon(
-                    status.isRunning
-                        ? Icons.stop_circle_outlined
-                        : Icons.play_circle_outline_rounded,
+                if (status.isRunning && isPending)
+                  FilledButton.icon(
+                    onPressed: state.isBusy
+                        ? null
+                        : cubit.cancelDisableCooldown,
+                    icon: const Icon(Icons.close_rounded),
+                    label: const Text(
+                      'Cancel 72h Disable',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: NightGuardColors.amber,
+                      foregroundColor: NightGuardColors.canvas,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  )
+                else if (status.isRunning)
+                  FilledButton.icon(
+                    onPressed: state.isBusy || effectiveSessionActive
+                        ? null
+                        : () => _confirmDisableGuard(context, cubit),
+                    icon: const Icon(Icons.stop_circle_outlined),
+                    label: const Text(
+                      'Stop AI Screen Guard',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: NightGuardColors.crimson,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  )
+                else ...[
+                  FilledButton.icon(
+                    onPressed: state.isBusy ? null : cubit.toggleGuard,
+                    icon: const Icon(Icons.play_circle_outline_rounded),
+                    label: const Text(
+                      'Start AI Screen Guard',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: NightGuardColors.indigo,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
                   ),
-                  label: Text(
-                    status.isRunning
-                        ? 'Stop AI Screen Guard'
-                        : 'Start AI Screen Guard',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: status.isRunning
-                        ? NightGuardColors.crimson
-                        : NightGuardColors.indigo,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                ),
+                  if (isPending) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: state.isBusy
+                          ? null
+                          : cubit.cancelDisableCooldown,
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      label: const Text('Cancel 72h Disable'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: NightGuardColors.amber,
+                        side: BorderSide(
+                          color: NightGuardColors.amber.withValues(alpha: 0.45),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                      ),
+                    ),
+                  ],
+                ],
                 const SizedBox(height: 14),
                 SurfaceCard(
                   padding: const EdgeInsets.symmetric(
@@ -310,6 +364,35 @@ class _ScreenGuardBottomSheetState extends State<ScreenGuardBottomSheet> {
         );
       },
     );
+  }
+
+  Future<void> _confirmDisableGuard(
+    BuildContext context,
+    ScreenGuardCubit cubit,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: NightGuardColors.surface,
+        title: const Text('Disable AI Screen Guard?'),
+        content: const Text(
+          'AI Screen Guard will stay active for 72 hours and turn off automatically when the timer ends. You can cancel anytime.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep Protected'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Start 72h Timer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await cubit.toggleGuard();
+    }
   }
 
   String? _permissionFixLabel(String? errorCode) {

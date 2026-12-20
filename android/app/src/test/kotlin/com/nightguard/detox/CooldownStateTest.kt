@@ -53,4 +53,22 @@ class CooldownStateTest {
     fun `blacklist removal cooldown constant is 24 hours`() {
         assertEquals(24L * 60L * 60L * 1_000L, CooldownState.BLACKLIST_REMOVAL_COOLDOWN_MS)
     }
+
+    @Test
+    fun `72h screen guard disable cooldown resists wall-clock jumps within the same boot session`() {
+        assertEquals(72L * 60L * 60L * 1_000L, CooldownState.SCREEN_GUARD_DISABLE_COOLDOWN_MS)
+        val startWall = 1_700_000_000_000L
+        val startElapsed = 200_000L
+        val anchor = CooldownState.start(
+            durationMs = CooldownState.SCREEN_GUARD_DISABLE_COOLDOWN_MS,
+            nowWallMs = startWall,
+            nowElapsedMs = startElapsed
+        )
+
+        val forgedWall = startWall + 14L * 24L * 60L * 60L * 1_000L
+        val realElapsed = startElapsed + 2L * 60L * 60L * 1_000L
+        val remaining = CooldownState.evaluateRemainingMs(anchor, forgedWall, realElapsed)
+
+        assertEquals(70L * 60L * 60L * 1_000L, remaining)
+    }
 }

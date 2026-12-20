@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/night_guard_colors.dart';
+import '../../../../core/utils/time_formatter.dart';
 import '../../../../core/widgets/icon_badge.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../core/widgets/surface_card.dart';
@@ -33,26 +34,36 @@ class AiScreenGuardCard extends StatelessWidget {
       builder: (context, state) {
         final status = state.status;
         final isActive = status.isRunning;
+        final isPending = status.isPendingDisable;
+        final unlockAt = status.disableUnlockAtMillis;
         final isInterrupted = !isActive && status.wasInterrupted;
-        final accent = isActive
+        final accent = isPending
+            ? NightGuardColors.amber
+            : isActive
             ? NightGuardColors.emerald
             : isInterrupted || !status.modelsReady
             ? NightGuardColors.amber
             : NightGuardColors.indigoSoft;
 
-        final subtitle = isActive
+        final subtitle = isPending && unlockAt != null
+            ? 'Disabling in ${TimeFormatter.formatRemainingCooldown(unlockAt)}. Protection stays active until then.'
+            : isActive
             ? 'Active • All processing is done locally on your device'
             : isInterrupted
             ? 'Paused in background — tap to resume'
             : status.modelsReady
             ? 'All processing is done locally on your device'
             : 'Protection files unavailable — please reinstall';
-        final pillLabel = isActive
+        final pillLabel = isPending
+            ? 'Disabling'
+            : isActive
             ? 'Active'
             : isInterrupted
             ? 'Paused'
             : 'Off';
-        final pillColor = isActive
+        final pillColor = isPending
+            ? NightGuardColors.amber
+            : isActive
             ? NightGuardColors.emerald
             : isInterrupted
             ? NightGuardColors.amber
@@ -72,6 +83,9 @@ class AiScreenGuardCard extends StatelessWidget {
           },
           padding: const EdgeInsets.all(20),
           borderRadius: 24,
+          borderColor: isPending
+              ? NightGuardColors.amber.withValues(alpha: 0.4)
+              : NightGuardColors.border,
           child: Row(
             children: [
               IconBadge(
