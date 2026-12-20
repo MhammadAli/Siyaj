@@ -79,7 +79,7 @@ class SocialFeedFiltersCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     const Text(
-                      'Block Reels, Shorts, Explore & Snapchat feeds',
+                      'Block TikTok, Reels, Shorts, Explore & Snapchat feeds',
                       style: TextStyle(
                         fontSize: 12.5,
                         color: NightGuardColors.textSecondary,

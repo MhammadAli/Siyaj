@@ -59,12 +59,17 @@ object SocialFeedBlockerEngine {
     const val PKG_YOUTUBE_GO = "com.google.android.apps.youtube.mango"
     const val PKG_YOUTUBE_MUSIC = "com.google.android.apps.youtube.music"
     const val PKG_SNAPCHAT = "com.snapchat.android"
+    const val PKG_TIKTOK = "com.zhiliaoapp.musically"
+    const val PKG_TIKTOK_LITE = "com.zhiliaoapp.musically.go"
+    const val PKG_TIKTOK_TRILL = "com.ss.android.ugc.trill"
+    const val PKG_TIKTOK_AWEME = "com.ss.android.ugc.aweme"
 
     const val KEY_BLOCK_INSTA_REELS = "block_insta_reels"
     const val KEY_BLOCK_YT_SHORTS = "block_yt_shorts"
     const val KEY_BLOCK_INSTA_SEARCH = "block_insta_search"
     const val KEY_BLOCK_SNAPCHAT_STORIES = "block_snapchat_stories"
     const val KEY_BLOCK_SNAPCHAT_WEBVIEW = "block_snapchat_webview"
+    const val KEY_BLOCK_TIKTOK = "block_tiktok"
 
     private val ACTIVE_NAVIGATION_EVENTS = setOf(
         EVENT_WINDOW_STATE_CHANGED,
@@ -79,6 +84,13 @@ object SocialFeedBlockerEngine {
         EVENT_VIEW_SELECTED
     )
 
+    private val TIKTOK_PACKAGES = setOf(
+        PKG_TIKTOK,
+        PKG_TIKTOK_LITE,
+        PKG_TIKTOK_TRILL,
+        PKG_TIKTOK_AWEME
+    )
+
     private val TARGET_SOCIAL_PACKAGES = setOf(
         PKG_INSTAGRAM,
         PKG_FACEBOOK,
@@ -87,7 +99,11 @@ object SocialFeedBlockerEngine {
         PKG_YOUTUBE_REVANCED,
         PKG_YOUTUBE_GO,
         PKG_YOUTUBE_MUSIC,
-        PKG_SNAPCHAT
+        PKG_SNAPCHAT,
+        PKG_TIKTOK,
+        PKG_TIKTOK_LITE,
+        PKG_TIKTOK_TRILL,
+        PKG_TIKTOK_AWEME
     )
 
     private val YOUTUBE_SHORTS_PACKAGES = setOf(
@@ -181,7 +197,27 @@ object SocialFeedBlockerEngine {
             settings.isBlockYtShortsEnabled ||
             settings.isBlockInstaSearchEnabled ||
             settings.isBlockSnapchatStoriesEnabled ||
-            settings.isBlockSnapchatWebViewEnabled
+            settings.isBlockSnapchatWebViewEnabled ||
+            settings.isBlockTikTokEnabled
+    }
+
+    fun isTikTokPackage(packageName: String?): Boolean {
+        val pkg = packageName?.trim()?.lowercase(Locale.ENGLISH) ?: return false
+        return pkg in TIKTOK_PACKAGES
+    }
+
+    fun isTikTokUrl(rawUrl: String): Boolean {
+        val normalized = UrlNormalizerEngine.normalizeWebsiteDomain(rawUrl)
+        if (normalized != null && (normalized == "tiktok.com" || normalized.endsWith(".tiktok.com"))) {
+            return true
+        }
+        val lower = rawUrl.lowercase(Locale.ENGLISH)
+        return lower.contains("://tiktok.com") ||
+            lower.contains("://www.tiktok.com") ||
+            lower.contains("://m.tiktok.com") ||
+            lower.contains("://vm.tiktok.com") ||
+            lower.contains("://vt.tiktok.com") ||
+            lower.contains("tiktok.com/")
     }
 
     fun shouldProcessContentChange(
@@ -479,6 +515,15 @@ object SocialFeedBlockerEngine {
         root: InspectableNode?,
         settings: DetoxSettingsRepository
     ): SocialFeedBlockMatch? {
+        if (settings.isBlockTikTokEnabled &&
+            (isTikTokPackage(pkg) || isTikTokPackage(event.packageName))
+        ) {
+            return SocialFeedBlockMatch(
+                featureKey = KEY_BLOCK_TIKTOK,
+                title = "TikTok Blocked",
+                message = "TikTok is blocked by Night Guard."
+            )
+        }
         if (settings.isBlockSnapchatWebViewEnabled && isSnapchatWebViewSurface(pkg, event)) {
             return SocialFeedBlockMatch(
                 featureKey = KEY_BLOCK_SNAPCHAT_WEBVIEW,
@@ -529,10 +574,24 @@ object SocialFeedBlockerEngine {
     ): ContentMatchResult? {
         if (settings == null) return null
         if (packageName == PKG_MESSENGER) return null
-        if (!settings.isBlockInstaSearchEnabled && !settings.isBlockYtShortsEnabled) return null
+        if (!settings.isBlockInstaSearchEnabled &&
+            !settings.isBlockYtShortsEnabled &&
+            !settings.isBlockTikTokEnabled
+        ) {
+            return null
+        }
 
         val url = rawUrl.lowercase(Locale.ENGLISH)
         return when {
+            settings.isBlockTikTokEnabled && isTikTokUrl(rawUrl) ->
+                ContentMatchResult(
+                    shouldBlock = true,
+                    title = "TikTok Blocked",
+                    message = "TikTok is blocked by Night Guard.",
+                    category = "BLOCK_TIKTOK",
+                    matchedTerm = "tiktok.com"
+                )
+
             settings.isBlockInstaSearchEnabled && url.contains("instagram.com/explore") ->
                 ContentMatchResult(
                     shouldBlock = true,

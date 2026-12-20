@@ -68,7 +68,11 @@ class SocialFeedInspector {
         if (pkg.isNullOrEmpty()) return false
         if (!SocialFeedBlockerEngine.hasAnyNativeBlockerEnabled(settings)) return false
         if (!SocialFeedBlockerEngine.isTargetSocialPackage(pkg)) return false
-        if (!SocialFeedBlockerEngine.shouldProcessContentChange(eventType, contentChangeTypes, pkg)) {
+        val isWholeAppTikTok = settings.isBlockTikTokEnabled &&
+            SocialFeedBlockerEngine.isTikTokPackage(pkg)
+        if (!isWholeAppTikTok &&
+            !SocialFeedBlockerEngine.shouldProcessContentChange(eventType, contentChangeTypes, pkg)
+        ) {
             return false
         }
 

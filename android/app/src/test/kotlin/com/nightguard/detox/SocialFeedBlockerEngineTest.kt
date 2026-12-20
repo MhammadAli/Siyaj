@@ -53,6 +53,7 @@ class SocialFeedBlockerEngineTest {
         override var isBlockInstaSearchEnabled: Boolean = false,
         override var isBlockSnapchatStoriesEnabled: Boolean = false,
         override var isBlockSnapchatWebViewEnabled: Boolean = false,
+        override var isBlockTikTokEnabled: Boolean = false,
         override var userWebsiteWhitelist: Set<String> = emptySet()
     ) : DetoxSettingsRepository {
         override var startHour: Int = 0
@@ -494,6 +495,67 @@ class SocialFeedBlockerEngineTest {
         assertFalse(
             ContentMatchingEngine.evaluateContent(
                 "https://www.instagram.com/explore/",
+                "com.android.chrome",
+                whitelistedSettings
+            ).shouldBlock
+        )
+    }
+
+    @Test
+    fun `tiktok blocks native app, lite, regional variants, and tiktok URLs while honoring messenger skip and whitelist`() {
+        val settings = FakeSettings(isBlockTikTokEnabled = true)
+        val packages = listOf(
+            "com.zhiliaoapp.musically",
+            "com.zhiliaoapp.musically.go",
+            "com.ss.android.ugc.trill",
+            "com.ss.android.ugc.aweme"
+        )
+        for (pkg in packages) {
+            val event = SocialFeedEvent(
+                eventType = SocialFeedBlockerEngine.EVENT_WINDOW_STATE_CHANGED,
+                packageName = pkg
+            )
+            val match = SocialFeedBlockerEngine.evaluateNativeEvent(pkg, event, null, null, settings)
+            assertNotNull("Expected $pkg to be blocked", match)
+            assertEquals(SocialFeedBlockerEngine.KEY_BLOCK_TIKTOK, match?.featureKey)
+        }
+
+        val blockedUrls = listOf(
+            "tiktok.com",
+            "https://www.tiktok.com/@u/video/1",
+            "https://m.tiktok.com/v/1",
+            "https://vm.tiktok.com/ZM1/",
+            "https://vt.tiktok.com/ZS1/"
+        )
+        for (url in blockedUrls) {
+            assertEquals(
+                "BLOCK_TIKTOK",
+                ContentMatchingEngine.evaluateContent(url, "com.android.chrome", settings).category
+            )
+        }
+
+        assertFalse(
+            ContentMatchingEngine.evaluateContent(
+                "https://www.google.com/search?q=quit+tiktok",
+                "com.android.chrome",
+                settings
+            ).shouldBlock
+        )
+        assertFalse(
+            ContentMatchingEngine.evaluateContent(
+                "https://vm.tiktok.com/ZM1/",
+                "com.facebook.orca",
+                settings
+            ).shouldBlock
+        )
+
+        val whitelistedSettings = FakeSettings(
+            isBlockTikTokEnabled = true,
+            userWebsiteWhitelist = setOf("tiktok.com")
+        )
+        assertFalse(
+            ContentMatchingEngine.evaluateContent(
+                "https://www.tiktok.com/@u/video/1",
                 "com.android.chrome",
                 whitelistedSettings
             ).shouldBlock

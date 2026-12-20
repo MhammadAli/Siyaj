@@ -60,11 +60,13 @@ void main() {
         'isBlockInstaSearchEnabled': false,
         'isBlockSnapchatStoriesEnabled': true,
         'isBlockSnapchatWebViewEnabled': false,
+        'isBlockTikTokEnabled': true,
         'blockInstaReelsDisableUnlockAtMillis': 1700000086400,
         'blockYtShortsDisableUnlockAtMillis': 0,
         'blockInstaSearchDisableUnlockAtMillis': 1700000086999,
         'blockSnapchatStoriesDisableUnlockAtMillis': 1700000086800,
         'blockSnapchatWebViewDisableUnlockAtMillis': 0,
+        'blockTikTokDisableUnlockAtMillis': 1700000086900,
         'todayBlocksCount': 3,
         'totalBlocksCount': 12,
         'isOnboardingCompleted': false,
@@ -113,6 +115,10 @@ void main() {
         isFalse,
       );
       expect(
+        entity.isSocialFeatureEnabled(SocialFeedFeature.tikTok),
+        isTrue,
+      );
+      expect(
         entity.socialFeatureDisableUnlockAt(SocialFeedFeature.instagramReels),
         1700000086400,
       );
@@ -128,7 +134,11 @@ void main() {
         entity.socialFeatureDisableUnlockAt(SocialFeedFeature.snapchatStories),
         1700000086800,
       );
-      expect(entity.enabledSocialFeaturesCount, 3);
+      expect(
+        entity.socialFeatureDisableUnlockAt(SocialFeedFeature.tikTok),
+        1700000086900,
+      );
+      expect(entity.enabledSocialFeaturesCount, 4);
       expect(entity.todayBlocksCount, 3);
       expect(entity.totalBlocksCount, 12);
       expect(entity.isOnboardingCompleted, isFalse);

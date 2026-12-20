@@ -47,6 +47,10 @@ interface DetoxSettingsRepository {
         get() = false
         set(_) {}
 
+    var isBlockTikTokEnabled: Boolean
+        get() = false
+        set(_) {}
+
     var isOnboardingCompleted: Boolean
         get() = true
         set(_) {}

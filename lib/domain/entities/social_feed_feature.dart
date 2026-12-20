@@ -4,7 +4,8 @@ enum SocialFeedFeature {
   youtubeShorts('block_yt_shorts'),
   instagramSearch('block_insta_search'),
   snapchatStories('block_snapchat_stories'),
-  snapchatWebView('block_snapchat_webview');
+  snapchatWebView('block_snapchat_webview'),
+  tikTok('block_tiktok');
 
   final String nativeKey;
 

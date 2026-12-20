@@ -63,9 +63,6 @@ object UrlNormalizerEngine {
             .removePrefix("http://")
             .removePrefix("https://")
 
-        if (domain.contains("@")) {
-            domain = domain.substringAfterLast("@")
-        }
         if (domain.contains("/")) {
             domain = domain.substringBefore("/")
         }
@@ -74,6 +71,9 @@ object UrlNormalizerEngine {
         }
         if (domain.contains("#")) {
             domain = domain.substringBefore("#")
+        }
+        if (domain.contains("@")) {
+            domain = domain.substringAfterLast("@")
         }
         if (domain.contains(":")) {
             domain = domain.substringBefore(":")

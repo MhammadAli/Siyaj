@@ -52,6 +52,7 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
         private const val KEY_BLOCK_INSTA_SEARCH = "block_insta_search_enabled"
         private const val KEY_BLOCK_SNAPCHAT_STORIES = "block_snapchat_stories_enabled"
         private const val KEY_BLOCK_SNAPCHAT_WEBVIEW = "block_snapchat_webview_enabled"
+        private const val KEY_BLOCK_TIKTOK = "block_tiktok_enabled"
 
         const val COOLDOWN_KEY_PREVENT_UNINSTALL = "prevent_uninstall"
         const val COOLDOWN_KEY_SCREEN_GUARD = "screen_guard"
@@ -63,6 +64,7 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
         const val COOLDOWN_KEY_BLOCK_INSTA_SEARCH = "block_insta_search"
         const val COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES = "block_snapchat_stories"
         const val COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW = "block_snapchat_webview"
+        const val COOLDOWN_KEY_BLOCK_TIKTOK = "block_tiktok"
 
         const val BLACKLIST_TYPE_APP = "app"
         const val BLACKLIST_TYPE_DOMAIN = "domain"
@@ -80,7 +82,8 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
             COOLDOWN_KEY_BLOCK_YT_SHORTS,
             COOLDOWN_KEY_BLOCK_INSTA_SEARCH,
             COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES,
-            COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW
+            COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW,
+            COOLDOWN_KEY_BLOCK_TIKTOK
         )
     }
 
@@ -197,6 +200,10 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
     override var isBlockSnapchatWebViewEnabled: Boolean
         get() = prefs.getBoolean(KEY_BLOCK_SNAPCHAT_WEBVIEW, false)
         set(value) = prefs.edit().putBoolean(KEY_BLOCK_SNAPCHAT_WEBVIEW, value).apply()
+
+    override var isBlockTikTokEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BLOCK_TIKTOK, false)
+        set(value) = prefs.edit().putBoolean(KEY_BLOCK_TIKTOK, value).apply()
 
     override var isOnboardingCompleted: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false)
@@ -629,6 +636,7 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
             COOLDOWN_KEY_BLOCK_INSTA_SEARCH -> COOLDOWN_KEY_BLOCK_INSTA_SEARCH
             COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES -> COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES
             COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW -> COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW
+            COOLDOWN_KEY_BLOCK_TIKTOK -> COOLDOWN_KEY_BLOCK_TIKTOK
             else -> null
         }
     }
@@ -645,6 +653,7 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
             COOLDOWN_KEY_BLOCK_INSTA_SEARCH -> isBlockInstaSearchEnabled = false
             COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES -> isBlockSnapchatStoriesEnabled = false
             COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW -> isBlockSnapchatWebViewEnabled = false
+            COOLDOWN_KEY_BLOCK_TIKTOK -> isBlockTikTokEnabled = false
         }
     }
 

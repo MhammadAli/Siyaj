@@ -34,11 +34,13 @@ class DetoxStatusModel {
   final bool isBlockInstaSearchEnabled;
   final bool isBlockSnapchatStoriesEnabled;
   final bool isBlockSnapchatWebViewEnabled;
+  final bool isBlockTikTokEnabled;
   final int? blockInstaReelsDisableUnlockAtMillis;
   final int? blockYtShortsDisableUnlockAtMillis;
   final int? blockInstaSearchDisableUnlockAtMillis;
   final int? blockSnapchatStoriesDisableUnlockAtMillis;
   final int? blockSnapchatWebViewDisableUnlockAtMillis;
+  final int? blockTikTokDisableUnlockAtMillis;
   final bool isPreventUninstallEnabled;
   final int? preventUninstallUnlockAtMillis;
   final bool isOnboardingCompleted;
@@ -72,11 +74,13 @@ class DetoxStatusModel {
     this.isBlockInstaSearchEnabled = false,
     this.isBlockSnapchatStoriesEnabled = false,
     this.isBlockSnapchatWebViewEnabled = false,
+    this.isBlockTikTokEnabled = false,
     this.blockInstaReelsDisableUnlockAtMillis,
     this.blockYtShortsDisableUnlockAtMillis,
     this.blockInstaSearchDisableUnlockAtMillis,
     this.blockSnapchatStoriesDisableUnlockAtMillis,
     this.blockSnapchatWebViewDisableUnlockAtMillis,
+    this.blockTikTokDisableUnlockAtMillis,
     this.isPreventUninstallEnabled = false,
     this.preventUninstallUnlockAtMillis,
     this.isOnboardingCompleted = true,
@@ -158,6 +162,7 @@ class DetoxStatusModel {
           map['isBlockSnapchatStoriesEnabled'] as bool? ?? false,
       isBlockSnapchatWebViewEnabled:
           map['isBlockSnapchatWebViewEnabled'] as bool? ?? false,
+      isBlockTikTokEnabled: map['isBlockTikTokEnabled'] as bool? ?? false,
       blockInstaReelsDisableUnlockAtMillis: _positiveMillisOrNull(
         map['blockInstaReelsDisableUnlockAtMillis'],
       ),
@@ -172,6 +177,9 @@ class DetoxStatusModel {
       ),
       blockSnapchatWebViewDisableUnlockAtMillis: _positiveMillisOrNull(
         map['blockSnapchatWebViewDisableUnlockAtMillis'],
+      ),
+      blockTikTokDisableUnlockAtMillis: _positiveMillisOrNull(
+        map['blockTikTokDisableUnlockAtMillis'],
       ),
       isPreventUninstallEnabled:
           map['isPreventUninstallEnabled'] as bool? ?? false,
@@ -251,6 +259,7 @@ class DetoxStatusModel {
       if (isBlockInstaSearchEnabled) SocialFeedFeature.instagramSearch,
       if (isBlockSnapchatStoriesEnabled) SocialFeedFeature.snapchatStories,
       if (isBlockSnapchatWebViewEnabled) SocialFeedFeature.snapchatWebView,
+      if (isBlockTikTokEnabled) SocialFeedFeature.tikTok,
     };
 
     final socialCooldowns = <SocialFeedFeature, int>{
@@ -271,6 +280,8 @@ class DetoxStatusModel {
           blockSnapchatWebViewDisableUnlockAtMillis != null)
         SocialFeedFeature.snapchatWebView:
             blockSnapchatWebViewDisableUnlockAtMillis!,
+      if (isBlockTikTokEnabled && blockTikTokDisableUnlockAtMillis != null)
+        SocialFeedFeature.tikTok: blockTikTokDisableUnlockAtMillis!,
     };
 
     return DetoxStatus(

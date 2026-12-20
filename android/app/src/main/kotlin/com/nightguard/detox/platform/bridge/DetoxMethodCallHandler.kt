@@ -163,6 +163,7 @@ class DetoxMethodCallHandler(
                         "isBlockInstaSearchEnabled" to prefs.isBlockInstaSearchEnabled,
                         "isBlockSnapchatStoriesEnabled" to prefs.isBlockSnapchatStoriesEnabled,
                         "isBlockSnapchatWebViewEnabled" to prefs.isBlockSnapchatWebViewEnabled,
+                        "isBlockTikTokEnabled" to prefs.isBlockTikTokEnabled,
                         "blockInstaReelsDisableUnlockAtMillis" to prefs.getSocialFeatureDisableUnlockAtMillis(
                             DetoxPreferences.COOLDOWN_KEY_BLOCK_INSTA_REELS
                         ),
@@ -177,6 +178,9 @@ class DetoxMethodCallHandler(
                         ),
                         "blockSnapchatWebViewDisableUnlockAtMillis" to prefs.getSocialFeatureDisableUnlockAtMillis(
                             DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW
+                        ),
+                        "blockTikTokDisableUnlockAtMillis" to prefs.getSocialFeatureDisableUnlockAtMillis(
+                            DetoxPreferences.COOLDOWN_KEY_BLOCK_TIKTOK
                         ),
                         "isOnboardingCompleted" to prefs.isOnboardingCompleted,
                         "todayBlocksCount" to prefs.todayBlocksCount,
@@ -629,7 +633,8 @@ class DetoxMethodCallHandler(
         DetoxPreferences.COOLDOWN_KEY_BLOCK_YT_SHORTS,
         DetoxPreferences.COOLDOWN_KEY_BLOCK_INSTA_SEARCH,
         DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES,
-        DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW -> true
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW,
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_TIKTOK -> true
         else -> false
     }
 
@@ -639,6 +644,7 @@ class DetoxMethodCallHandler(
         DetoxPreferences.COOLDOWN_KEY_BLOCK_INSTA_SEARCH -> prefs.isBlockInstaSearchEnabled
         DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES -> prefs.isBlockSnapchatStoriesEnabled
         DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW -> prefs.isBlockSnapchatWebViewEnabled
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_TIKTOK -> prefs.isBlockTikTokEnabled
         else -> false
     }
 
@@ -649,6 +655,7 @@ class DetoxMethodCallHandler(
             DetoxPreferences.COOLDOWN_KEY_BLOCK_INSTA_SEARCH -> prefs.isBlockInstaSearchEnabled = enabled
             DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES -> prefs.isBlockSnapchatStoriesEnabled = enabled
             DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW -> prefs.isBlockSnapchatWebViewEnabled = enabled
+            DetoxPreferences.COOLDOWN_KEY_BLOCK_TIKTOK -> prefs.isBlockTikTokEnabled = enabled
         }
     }
 

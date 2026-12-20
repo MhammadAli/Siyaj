@@ -42,6 +42,10 @@ class UrlNormalizerEngineTest {
             "example.com",
             UrlNormalizerEngine.normalizeWebsiteDomain("user:pass@www.example.com")
         )
+        assertEquals(
+            "tiktok.com",
+            UrlNormalizerEngine.normalizeWebsiteDomain("https://www.tiktok.com/@u/video/1")
+        )
         assertNull(UrlNormalizerEngine.normalizeWebsiteDomain(""))
         assertNull(UrlNormalizerEngine.normalizeWebsiteDomain("   "))
         assertNull(UrlNormalizerEngine.normalizeWebsiteDomain(null))

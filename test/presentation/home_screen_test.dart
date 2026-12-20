@@ -351,6 +351,7 @@ void main() {
       expect(find.text('Instagram Search & Explore'), findsOneWidget);
       expect(find.text('Snapchat Stories & Spotlight'), findsOneWidget);
       expect(find.text('Snapchat In-App Browser'), findsOneWidget);
+      expect(find.text('TikTok (App & Web)'), findsOneWidget);
 
       final reelsSwitch = find.descendant(
         of: find.byType(BottomSheet),

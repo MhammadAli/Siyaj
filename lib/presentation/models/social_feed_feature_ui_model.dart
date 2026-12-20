@@ -49,5 +49,11 @@ extension SocialFeedFeatureUiX on SocialFeedFeature {
       icon: Icons.public_off_rounded,
       accentColor: NightGuardColors.emerald,
     ),
+    SocialFeedFeature.tikTok => const SocialFeedFeatureUiInfo(
+      title: 'TikTok (App & Web)',
+      subtitle: 'Blocks TikTok, TikTok Lite, regional variants & tiktok.com',
+      icon: Icons.music_video_rounded,
+      accentColor: NightGuardColors.crimson,
+    ),
   };
 }
