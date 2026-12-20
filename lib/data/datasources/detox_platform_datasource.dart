@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import '../../domain/entities/content_category.dart';
 import '../../domain/entities/detox_permission.dart';
 import '../../domain/entities/detox_schedule_window.dart';
+import '../../domain/entities/social_feed_feature.dart';
 
 /// Platform abstraction for communicating with native Android detox services.
 abstract interface class DetoxPlatformDataSource {
@@ -32,6 +33,13 @@ abstract interface class DetoxPlatformDataSource {
   });
 
   Future<bool> cancelCategoryDisable(ContentCategory category);
+
+  Future<bool> setSocialFeatureBlocking({
+    required SocialFeedFeature feature,
+    required bool enabled,
+  });
+
+  Future<bool> cancelSocialFeatureDisable(SocialFeedFeature feature);
 
   Future<bool> setPreventUninstall(bool enabled);
 
@@ -177,6 +185,27 @@ class MethodChannelDetoxDataSource implements DetoxPlatformDataSource {
     final result = await _methodChannel.invokeMethod<bool>(
       'cancelCategoryDisable',
       {'category': category.name},
+    );
+    return result ?? false;
+  }
+
+  @override
+  Future<bool> setSocialFeatureBlocking({
+    required SocialFeedFeature feature,
+    required bool enabled,
+  }) async {
+    final result = await _methodChannel.invokeMethod<bool>(
+      'setSocialFeatureBlocking',
+      {'feature': feature.nativeKey, 'enabled': enabled},
+    );
+    return result ?? false;
+  }
+
+  @override
+  Future<bool> cancelSocialFeatureDisable(SocialFeedFeature feature) async {
+    final result = await _methodChannel.invokeMethod<bool>(
+      'cancelSocialFeatureDisable',
+      {'feature': feature.nativeKey},
     );
     return result ?? false;
   }

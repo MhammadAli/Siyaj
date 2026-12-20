@@ -10,6 +10,7 @@ import 'package:night_guard2/domain/entities/detox_schedule.dart';
 import 'package:night_guard2/domain/entities/detox_schedule_window.dart';
 import 'package:night_guard2/domain/entities/detox_status.dart';
 import 'package:night_guard2/domain/entities/installed_app.dart';
+import 'package:night_guard2/domain/entities/social_feed_feature.dart';
 import 'package:night_guard2/domain/repositories/detox_repository.dart';
 import 'package:night_guard2/domain/usecases/cancel_detox_schedule.dart';
 import 'package:night_guard2/domain/usecases/get_detox_status.dart';
@@ -207,6 +208,15 @@ class _RulesStubRepository implements DetoxRepository {
 
   @override
   Future<void> setPreventUninstall(bool enabled) async {}
+
+  @override
+  Future<void> setSocialFeatureBlocking({
+    required SocialFeedFeature feature,
+    required bool enabled,
+  }) async {}
+
+  @override
+  Future<void> cancelSocialFeatureDisable(SocialFeedFeature feature) async {}
 
   @override
   Future<void> startQuickFocus(int durationMinutes) async {}

@@ -27,6 +27,26 @@ interface DetoxSettingsRepository {
         get() = false
         set(_) {}
 
+    var isBlockInstaReelsEnabled: Boolean
+        get() = false
+        set(_) {}
+
+    var isBlockYtShortsEnabled: Boolean
+        get() = false
+        set(_) {}
+
+    var isBlockInstaSearchEnabled: Boolean
+        get() = false
+        set(_) {}
+
+    var isBlockSnapchatStoriesEnabled: Boolean
+        get() = false
+        set(_) {}
+
+    var isBlockSnapchatWebViewEnabled: Boolean
+        get() = false
+        set(_) {}
+
     var isOnboardingCompleted: Boolean
         get() = true
         set(_) {}
@@ -90,6 +110,12 @@ interface DetoxSettingsRepository {
     fun cancelScreenGuardDisableCooldown() {}
 
     fun getScreenGuardDisableUnlockAtMillis(): Long = 0L
+
+    fun startSocialFeatureDisableCooldown(featureKey: String): Long = 0L
+
+    fun cancelSocialFeatureDisableCooldown(featureKey: String) {}
+
+    fun getSocialFeatureDisableUnlockAtMillis(featureKey: String): Long = 0L
 
     fun startCategoryDisableCooldown(category: String): Long = 0L
 

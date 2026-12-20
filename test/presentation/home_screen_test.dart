@@ -9,6 +9,7 @@ import 'package:night_guard2/domain/entities/detox_schedule.dart';
 import 'package:night_guard2/domain/entities/detox_schedule_window.dart';
 import 'package:night_guard2/domain/entities/detox_status.dart';
 import 'package:night_guard2/domain/entities/installed_app.dart';
+import 'package:night_guard2/domain/entities/social_feed_feature.dart';
 import 'package:night_guard2/domain/repositories/detox_repository.dart';
 import 'package:night_guard2/domain/usecases/cancel_detox_schedule.dart';
 import 'package:night_guard2/domain/usecases/get_detox_status.dart';
@@ -69,6 +70,37 @@ class _StubDetoxRepository implements DetoxRepository {
       status.categoryDisableUnlockAtMillis,
     )..remove(category);
     status = status.copyWith(categoryDisableUnlockAtMillis: cooldowns);
+  }
+
+  @override
+  Future<void> setSocialFeatureBlocking({
+    required SocialFeedFeature feature,
+    required bool enabled,
+  }) async {
+    if (enabled) {
+      final updated = Set<SocialFeedFeature>.from(status.enabledSocialFeatures)
+        ..add(feature);
+      final cooldowns = Map<SocialFeedFeature, int>.from(
+        status.socialFeatureDisableUnlockAtMillis,
+      )..remove(feature);
+      status = status.copyWith(
+        enabledSocialFeatures: updated,
+        socialFeatureDisableUnlockAtMillis: cooldowns,
+      );
+    } else {
+      final cooldowns = Map<SocialFeedFeature, int>.from(
+        status.socialFeatureDisableUnlockAtMillis,
+      )..[feature] = DateTime.now().millisecondsSinceEpoch + 24 * 60 * 60 * 1000;
+      status = status.copyWith(socialFeatureDisableUnlockAtMillis: cooldowns);
+    }
+  }
+
+  @override
+  Future<void> cancelSocialFeatureDisable(SocialFeedFeature feature) async {
+    final cooldowns = Map<SocialFeedFeature, int>.from(
+      status.socialFeatureDisableUnlockAtMillis,
+    )..remove(feature);
+    status = status.copyWith(socialFeatureDisableUnlockAtMillis: cooldowns);
   }
 
   @override
@@ -278,6 +310,87 @@ void main() {
       await tester.tap(find.text('Lock Now'));
       await tester.pumpAndSettle();
       expect(repo.quickFocusMinutesStarted, 5);
+    },
+  );
+
+  testWidgets(
+    'SocialFeedFiltersCard opens sheet, enables Instagram Reels, starts 24h cooldown, and cancels it',
+    (tester) async {
+      final repo = _StubDetoxRepository(
+        DetoxStatus(
+          schedule: const DetoxSchedule(
+            startTime: DayTime(hour: 22, minute: 0),
+            endTime: DayTime(hour: 7, minute: 0),
+            isScheduled: false,
+            isActive: false,
+          ),
+          grantedPermissions: DetoxPermission.values.toSet(),
+        ),
+      );
+
+      final cubit = _buildCubit(repo);
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp(
+            theme: NightGuardTheme.darkTheme,
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Social & Short Videos'));
+      await tester.tap(find.text('Social & Short Videos'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Instagram Reels'), findsOneWidget);
+      expect(find.text('YouTube Shorts'), findsOneWidget);
+      expect(find.text('Instagram Search & Explore'), findsOneWidget);
+      expect(find.text('Snapchat Stories & Spotlight'), findsOneWidget);
+      expect(find.text('Snapchat In-App Browser'), findsOneWidget);
+
+      final reelsSwitch = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(Switch),
+      ).first;
+
+      await tester.tap(reelsSwitch);
+      await tester.pumpAndSettle();
+      expect(
+        cubit.state.status.isSocialFeatureEnabled(
+          SocialFeedFeature.instagramReels,
+        ),
+        isTrue,
+      );
+
+      await tester.tap(reelsSwitch);
+      await tester.pumpAndSettle();
+      expect(find.text('Disable Instagram Reels?'), findsOneWidget);
+      await tester.tap(find.text('Start 24h Timer'));
+      await tester.pumpAndSettle();
+      expect(
+        cubit.state.status.hasPendingSocialFeatureDisable(
+          SocialFeedFeature.instagramReels,
+        ),
+        isTrue,
+      );
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Cancel'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        cubit.state.status.hasPendingSocialFeatureDisable(
+          SocialFeedFeature.instagramReels,
+        ),
+        isFalse,
+      );
     },
   );
 }

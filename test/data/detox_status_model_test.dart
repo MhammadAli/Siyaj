@@ -3,6 +3,7 @@ import 'package:night_guard2/data/models/detox_status_model.dart';
 import 'package:night_guard2/domain/entities/content_category.dart';
 import 'package:night_guard2/domain/entities/day_time.dart';
 import 'package:night_guard2/domain/entities/detox_permission.dart';
+import 'package:night_guard2/domain/entities/social_feed_feature.dart';
 
 void main() {
   group('DetoxStatusModel', () {
@@ -54,6 +55,16 @@ void main() {
         'datingDisableUnlockAtMillis': 0,
         'isPreventUninstallEnabled': true,
         'preventUninstallUnlockAtMillis': 1700000259200,
+        'isBlockInstaReelsEnabled': true,
+        'isBlockYtShortsEnabled': true,
+        'isBlockInstaSearchEnabled': false,
+        'isBlockSnapchatStoriesEnabled': true,
+        'isBlockSnapchatWebViewEnabled': false,
+        'blockInstaReelsDisableUnlockAtMillis': 1700000086400,
+        'blockYtShortsDisableUnlockAtMillis': 0,
+        'blockInstaSearchDisableUnlockAtMillis': 1700000086999,
+        'blockSnapchatStoriesDisableUnlockAtMillis': 1700000086800,
+        'blockSnapchatWebViewDisableUnlockAtMillis': 0,
         'todayBlocksCount': 3,
         'totalBlocksCount': 12,
         'isOnboardingCompleted': false,
@@ -81,6 +92,43 @@ void main() {
       expect(entity.isPreventUninstallEnabled, isTrue);
       expect(entity.isPreventUninstallPendingDisable, isTrue);
       expect(entity.preventUninstallUnlockAtMillis, 1700000259200);
+      expect(
+        entity.isSocialFeatureEnabled(SocialFeedFeature.instagramReels),
+        isTrue,
+      );
+      expect(
+        entity.isSocialFeatureEnabled(SocialFeedFeature.youtubeShorts),
+        isTrue,
+      );
+      expect(
+        entity.isSocialFeatureEnabled(SocialFeedFeature.instagramSearch),
+        isFalse,
+      );
+      expect(
+        entity.isSocialFeatureEnabled(SocialFeedFeature.snapchatStories),
+        isTrue,
+      );
+      expect(
+        entity.isSocialFeatureEnabled(SocialFeedFeature.snapchatWebView),
+        isFalse,
+      );
+      expect(
+        entity.socialFeatureDisableUnlockAt(SocialFeedFeature.instagramReels),
+        1700000086400,
+      );
+      expect(
+        entity.socialFeatureDisableUnlockAt(SocialFeedFeature.youtubeShorts),
+        isNull,
+      );
+      expect(
+        entity.socialFeatureDisableUnlockAt(SocialFeedFeature.instagramSearch),
+        isNull,
+      );
+      expect(
+        entity.socialFeatureDisableUnlockAt(SocialFeedFeature.snapchatStories),
+        1700000086800,
+      );
+      expect(entity.enabledSocialFeaturesCount, 3);
       expect(entity.todayBlocksCount, 3);
       expect(entity.totalBlocksCount, 12);
       expect(entity.isOnboardingCompleted, isFalse);

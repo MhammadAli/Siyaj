@@ -5,6 +5,7 @@ import '../../domain/entities/detox_permission.dart';
 import '../../domain/entities/detox_schedule.dart';
 import '../../domain/entities/detox_schedule_window.dart';
 import '../../domain/entities/detox_status.dart';
+import '../../domain/entities/social_feed_feature.dart';
 
 /// Data transfer model mapping native Android state maps to [DetoxStatus].
 class DetoxStatusModel {
@@ -28,6 +29,16 @@ class DetoxStatusModel {
   final int? drugsDisableUnlockAtMillis;
   final int? gamblingDisableUnlockAtMillis;
   final int? datingDisableUnlockAtMillis;
+  final bool isBlockInstaReelsEnabled;
+  final bool isBlockYtShortsEnabled;
+  final bool isBlockInstaSearchEnabled;
+  final bool isBlockSnapchatStoriesEnabled;
+  final bool isBlockSnapchatWebViewEnabled;
+  final int? blockInstaReelsDisableUnlockAtMillis;
+  final int? blockYtShortsDisableUnlockAtMillis;
+  final int? blockInstaSearchDisableUnlockAtMillis;
+  final int? blockSnapchatStoriesDisableUnlockAtMillis;
+  final int? blockSnapchatWebViewDisableUnlockAtMillis;
   final bool isPreventUninstallEnabled;
   final int? preventUninstallUnlockAtMillis;
   final bool isOnboardingCompleted;
@@ -56,6 +67,16 @@ class DetoxStatusModel {
     this.drugsDisableUnlockAtMillis,
     this.gamblingDisableUnlockAtMillis,
     this.datingDisableUnlockAtMillis,
+    this.isBlockInstaReelsEnabled = false,
+    this.isBlockYtShortsEnabled = false,
+    this.isBlockInstaSearchEnabled = false,
+    this.isBlockSnapchatStoriesEnabled = false,
+    this.isBlockSnapchatWebViewEnabled = false,
+    this.blockInstaReelsDisableUnlockAtMillis,
+    this.blockYtShortsDisableUnlockAtMillis,
+    this.blockInstaSearchDisableUnlockAtMillis,
+    this.blockSnapchatStoriesDisableUnlockAtMillis,
+    this.blockSnapchatWebViewDisableUnlockAtMillis,
     this.isPreventUninstallEnabled = false,
     this.preventUninstallUnlockAtMillis,
     this.isOnboardingCompleted = true,
@@ -127,6 +148,30 @@ class DetoxStatusModel {
       ),
       datingDisableUnlockAtMillis: _positiveMillisOrNull(
         map['datingDisableUnlockAtMillis'],
+      ),
+      isBlockInstaReelsEnabled:
+          map['isBlockInstaReelsEnabled'] as bool? ?? false,
+      isBlockYtShortsEnabled: map['isBlockYtShortsEnabled'] as bool? ?? false,
+      isBlockInstaSearchEnabled:
+          map['isBlockInstaSearchEnabled'] as bool? ?? false,
+      isBlockSnapchatStoriesEnabled:
+          map['isBlockSnapchatStoriesEnabled'] as bool? ?? false,
+      isBlockSnapchatWebViewEnabled:
+          map['isBlockSnapchatWebViewEnabled'] as bool? ?? false,
+      blockInstaReelsDisableUnlockAtMillis: _positiveMillisOrNull(
+        map['blockInstaReelsDisableUnlockAtMillis'],
+      ),
+      blockYtShortsDisableUnlockAtMillis: _positiveMillisOrNull(
+        map['blockYtShortsDisableUnlockAtMillis'],
+      ),
+      blockInstaSearchDisableUnlockAtMillis: _positiveMillisOrNull(
+        map['blockInstaSearchDisableUnlockAtMillis'],
+      ),
+      blockSnapchatStoriesDisableUnlockAtMillis: _positiveMillisOrNull(
+        map['blockSnapchatStoriesDisableUnlockAtMillis'],
+      ),
+      blockSnapchatWebViewDisableUnlockAtMillis: _positiveMillisOrNull(
+        map['blockSnapchatWebViewDisableUnlockAtMillis'],
       ),
       isPreventUninstallEnabled:
           map['isPreventUninstallEnabled'] as bool? ?? false,
@@ -200,6 +245,34 @@ class DetoxStatusModel {
         ContentCategory.dating: datingDisableUnlockAtMillis!,
     };
 
+    final socialFeatures = <SocialFeedFeature>{
+      if (isBlockInstaReelsEnabled) SocialFeedFeature.instagramReels,
+      if (isBlockYtShortsEnabled) SocialFeedFeature.youtubeShorts,
+      if (isBlockInstaSearchEnabled) SocialFeedFeature.instagramSearch,
+      if (isBlockSnapchatStoriesEnabled) SocialFeedFeature.snapchatStories,
+      if (isBlockSnapchatWebViewEnabled) SocialFeedFeature.snapchatWebView,
+    };
+
+    final socialCooldowns = <SocialFeedFeature, int>{
+      if (isBlockInstaReelsEnabled &&
+          blockInstaReelsDisableUnlockAtMillis != null)
+        SocialFeedFeature.instagramReels: blockInstaReelsDisableUnlockAtMillis!,
+      if (isBlockYtShortsEnabled && blockYtShortsDisableUnlockAtMillis != null)
+        SocialFeedFeature.youtubeShorts: blockYtShortsDisableUnlockAtMillis!,
+      if (isBlockInstaSearchEnabled &&
+          blockInstaSearchDisableUnlockAtMillis != null)
+        SocialFeedFeature.instagramSearch:
+            blockInstaSearchDisableUnlockAtMillis!,
+      if (isBlockSnapchatStoriesEnabled &&
+          blockSnapchatStoriesDisableUnlockAtMillis != null)
+        SocialFeedFeature.snapchatStories:
+            blockSnapchatStoriesDisableUnlockAtMillis!,
+      if (isBlockSnapchatWebViewEnabled &&
+          blockSnapchatWebViewDisableUnlockAtMillis != null)
+        SocialFeedFeature.snapchatWebView:
+            blockSnapchatWebViewDisableUnlockAtMillis!,
+    };
+
     return DetoxStatus(
       schedule: DetoxSchedule(
         startTime: startTime,
@@ -212,6 +285,11 @@ class DetoxStatusModel {
       categoryDisableUnlockAtMillis: Map<ContentCategory, int>.unmodifiable(
         categoryCooldowns,
       ),
+      enabledSocialFeatures: Set<SocialFeedFeature>.unmodifiable(
+        socialFeatures,
+      ),
+      socialFeatureDisableUnlockAtMillis:
+          Map<SocialFeedFeature, int>.unmodifiable(socialCooldowns),
       isPreventUninstallEnabled: isPreventUninstallEnabled,
       preventUninstallUnlockAtMillis: isPreventUninstallEnabled
           ? preventUninstallUnlockAtMillis

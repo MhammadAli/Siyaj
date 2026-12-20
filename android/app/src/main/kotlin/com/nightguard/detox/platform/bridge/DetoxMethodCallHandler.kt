@@ -158,6 +158,26 @@ class DetoxMethodCallHandler(
                         ),
                         "isPreventUninstallEnabled" to prefs.isPreventUninstallEnabled,
                         "preventUninstallUnlockAtMillis" to prefs.getPreventUninstallUnlockAtMillis(),
+                        "isBlockInstaReelsEnabled" to prefs.isBlockInstaReelsEnabled,
+                        "isBlockYtShortsEnabled" to prefs.isBlockYtShortsEnabled,
+                        "isBlockInstaSearchEnabled" to prefs.isBlockInstaSearchEnabled,
+                        "isBlockSnapchatStoriesEnabled" to prefs.isBlockSnapchatStoriesEnabled,
+                        "isBlockSnapchatWebViewEnabled" to prefs.isBlockSnapchatWebViewEnabled,
+                        "blockInstaReelsDisableUnlockAtMillis" to prefs.getSocialFeatureDisableUnlockAtMillis(
+                            DetoxPreferences.COOLDOWN_KEY_BLOCK_INSTA_REELS
+                        ),
+                        "blockYtShortsDisableUnlockAtMillis" to prefs.getSocialFeatureDisableUnlockAtMillis(
+                            DetoxPreferences.COOLDOWN_KEY_BLOCK_YT_SHORTS
+                        ),
+                        "blockInstaSearchDisableUnlockAtMillis" to prefs.getSocialFeatureDisableUnlockAtMillis(
+                            DetoxPreferences.COOLDOWN_KEY_BLOCK_INSTA_SEARCH
+                        ),
+                        "blockSnapchatStoriesDisableUnlockAtMillis" to prefs.getSocialFeatureDisableUnlockAtMillis(
+                            DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES
+                        ),
+                        "blockSnapchatWebViewDisableUnlockAtMillis" to prefs.getSocialFeatureDisableUnlockAtMillis(
+                            DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW
+                        ),
                         "isOnboardingCompleted" to prefs.isOnboardingCompleted,
                         "todayBlocksCount" to prefs.todayBlocksCount,
                         "totalBlocksCount" to prefs.totalBlocksCount,
@@ -269,6 +289,48 @@ class DetoxMethodCallHandler(
                     prefs.reconcileCooldowns()
                     prefs.cancelPreventUninstallDisableCooldown()
                     result.success(true)
+                }
+
+                "setSocialFeatureBlocking" -> {
+                    reconcileStaleActiveState()
+                    prefs.reconcileCooldowns()
+                    val feature = call.argument<String>("feature")?.trim()?.lowercase()
+                    val enabled = call.argument<Boolean>("enabled") ?: true
+                    if (feature == null || !isSupportedSocialFeatureKey(feature)) {
+                        result.success(false)
+                        return
+                    }
+                    if (enabled) {
+                        prefs.cancelSocialFeatureDisableCooldown(feature)
+                        setSocialFeatureFlag(feature, true)
+                        result.success(true)
+                    } else {
+                        if (prefs.isActive) {
+                            result.error(
+                                "SESSION_ACTIVE",
+                                "Cannot modify social feed filters during an active session.",
+                                null
+                            )
+                            return
+                        }
+                        if (!getSocialFeatureFlag(feature)) {
+                            result.success(true)
+                            return
+                        }
+                        prefs.startSocialFeatureDisableCooldown(feature)
+                        result.success(true)
+                    }
+                }
+
+                "cancelSocialFeatureDisable" -> {
+                    prefs.reconcileCooldowns()
+                    val feature = call.argument<String>("feature")?.trim()?.lowercase()
+                    if (feature != null && isSupportedSocialFeatureKey(feature)) {
+                        prefs.cancelSocialFeatureDisableCooldown(feature)
+                        result.success(true)
+                    } else {
+                        result.success(false)
+                    }
                 }
 
                 "getInstalledApps" -> {
@@ -559,6 +621,34 @@ class DetoxMethodCallHandler(
             "drugs" -> prefs.isDrugsBlockingEnabled = enabled
             "gambling" -> prefs.isGamblingBlockingEnabled = enabled
             "dating" -> prefs.isDatingBlockingEnabled = enabled
+        }
+    }
+
+    private fun isSupportedSocialFeatureKey(feature: String): Boolean = when (feature) {
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_INSTA_REELS,
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_YT_SHORTS,
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_INSTA_SEARCH,
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES,
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW -> true
+        else -> false
+    }
+
+    private fun getSocialFeatureFlag(feature: String): Boolean = when (feature) {
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_INSTA_REELS -> prefs.isBlockInstaReelsEnabled
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_YT_SHORTS -> prefs.isBlockYtShortsEnabled
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_INSTA_SEARCH -> prefs.isBlockInstaSearchEnabled
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES -> prefs.isBlockSnapchatStoriesEnabled
+        DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW -> prefs.isBlockSnapchatWebViewEnabled
+        else -> false
+    }
+
+    private fun setSocialFeatureFlag(feature: String, enabled: Boolean) {
+        when (feature) {
+            DetoxPreferences.COOLDOWN_KEY_BLOCK_INSTA_REELS -> prefs.isBlockInstaReelsEnabled = enabled
+            DetoxPreferences.COOLDOWN_KEY_BLOCK_YT_SHORTS -> prefs.isBlockYtShortsEnabled = enabled
+            DetoxPreferences.COOLDOWN_KEY_BLOCK_INSTA_SEARCH -> prefs.isBlockInstaSearchEnabled = enabled
+            DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES -> prefs.isBlockSnapchatStoriesEnabled = enabled
+            DetoxPreferences.COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW -> prefs.isBlockSnapchatWebViewEnabled = enabled
         }
     }
 

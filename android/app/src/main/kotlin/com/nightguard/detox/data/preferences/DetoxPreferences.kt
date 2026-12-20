@@ -47,12 +47,22 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
         private const val KEY_USER_WHITELISTED_PHRASES = "user_whitelisted_phrases"
         private const val KEY_AUTO_DETECTED_BANKING_APPS = "auto_detected_banking_apps"
         private const val KEY_PREVENT_UNINSTALL_ENABLED = "prevent_uninstall_enabled"
+        private const val KEY_BLOCK_INSTA_REELS = "block_insta_reels_enabled"
+        private const val KEY_BLOCK_YT_SHORTS = "block_yt_shorts_enabled"
+        private const val KEY_BLOCK_INSTA_SEARCH = "block_insta_search_enabled"
+        private const val KEY_BLOCK_SNAPCHAT_STORIES = "block_snapchat_stories_enabled"
+        private const val KEY_BLOCK_SNAPCHAT_WEBVIEW = "block_snapchat_webview_enabled"
 
         const val COOLDOWN_KEY_PREVENT_UNINSTALL = "prevent_uninstall"
         const val COOLDOWN_KEY_SCREEN_GUARD = "screen_guard"
         const val COOLDOWN_KEY_DRUGS = "drugs"
         const val COOLDOWN_KEY_GAMBLING = "gambling"
         const val COOLDOWN_KEY_DATING = "dating"
+        const val COOLDOWN_KEY_BLOCK_INSTA_REELS = "block_insta_reels"
+        const val COOLDOWN_KEY_BLOCK_YT_SHORTS = "block_yt_shorts"
+        const val COOLDOWN_KEY_BLOCK_INSTA_SEARCH = "block_insta_search"
+        const val COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES = "block_snapchat_stories"
+        const val COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW = "block_snapchat_webview"
 
         const val BLACKLIST_TYPE_APP = "app"
         const val BLACKLIST_TYPE_DOMAIN = "domain"
@@ -65,7 +75,12 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
             COOLDOWN_KEY_SCREEN_GUARD,
             COOLDOWN_KEY_DRUGS,
             COOLDOWN_KEY_GAMBLING,
-            COOLDOWN_KEY_DATING
+            COOLDOWN_KEY_DATING,
+            COOLDOWN_KEY_BLOCK_INSTA_REELS,
+            COOLDOWN_KEY_BLOCK_YT_SHORTS,
+            COOLDOWN_KEY_BLOCK_INSTA_SEARCH,
+            COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES,
+            COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW
         )
     }
 
@@ -162,6 +177,26 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
     override var isPreventUninstallEnabled: Boolean
         get() = prefs.getBoolean(KEY_PREVENT_UNINSTALL_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_PREVENT_UNINSTALL_ENABLED, value).apply()
+
+    override var isBlockInstaReelsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BLOCK_INSTA_REELS, false)
+        set(value) = prefs.edit().putBoolean(KEY_BLOCK_INSTA_REELS, value).apply()
+
+    override var isBlockYtShortsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BLOCK_YT_SHORTS, false)
+        set(value) = prefs.edit().putBoolean(KEY_BLOCK_YT_SHORTS, value).apply()
+
+    override var isBlockInstaSearchEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BLOCK_INSTA_SEARCH, false)
+        set(value) = prefs.edit().putBoolean(KEY_BLOCK_INSTA_SEARCH, value).apply()
+
+    override var isBlockSnapchatStoriesEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BLOCK_SNAPCHAT_STORIES, false)
+        set(value) = prefs.edit().putBoolean(KEY_BLOCK_SNAPCHAT_STORIES, value).apply()
+
+    override var isBlockSnapchatWebViewEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BLOCK_SNAPCHAT_WEBVIEW, false)
+        set(value) = prefs.edit().putBoolean(KEY_BLOCK_SNAPCHAT_WEBVIEW, value).apply()
 
     override var isOnboardingCompleted: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false)
@@ -292,6 +327,44 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
         reconcileCooldowns(nowWallMs, nowElapsedMs)
         synchronized(cooldownLock) {
             val anchor = readAnchor(COOLDOWN_KEY_SCREEN_GUARD) ?: return 0L
+            val remaining = CooldownState.evaluateRemainingMs(anchor, nowWallMs, nowElapsedMs)
+            return if (remaining > 0L) nowWallMs + remaining else 0L
+        }
+    }
+
+    override fun startSocialFeatureDisableCooldown(featureKey: String): Long =
+        startSocialFeatureDisableCooldown(featureKey, System.currentTimeMillis(), SystemClock.elapsedRealtime())
+
+    fun startSocialFeatureDisableCooldown(featureKey: String, nowWallMs: Long, nowElapsedMs: Long): Long {
+        val key = normalizeSocialFeatureKey(featureKey) ?: return 0L
+        synchronized(cooldownLock) {
+            val existing = getSocialFeatureDisableUnlockAtMillis(key, nowWallMs, nowElapsedMs)
+            if (existing > 0L) return existing
+            val anchor = CooldownState.start(
+                durationMs = CooldownState.CATEGORY_DISABLE_COOLDOWN_MS,
+                nowWallMs = nowWallMs,
+                nowElapsedMs = nowElapsedMs
+            )
+            writeAnchor(key, anchor)
+            return nowWallMs + anchor.remainingAtAnchorMs
+        }
+    }
+
+    override fun cancelSocialFeatureDisableCooldown(featureKey: String) {
+        val key = normalizeSocialFeatureKey(featureKey) ?: return
+        synchronized(cooldownLock) {
+            clearAnchor(key)
+        }
+    }
+
+    override fun getSocialFeatureDisableUnlockAtMillis(featureKey: String): Long =
+        getSocialFeatureDisableUnlockAtMillis(featureKey, System.currentTimeMillis(), SystemClock.elapsedRealtime())
+
+    fun getSocialFeatureDisableUnlockAtMillis(featureKey: String, nowWallMs: Long, nowElapsedMs: Long): Long {
+        val key = normalizeSocialFeatureKey(featureKey) ?: return 0L
+        reconcileCooldowns(nowWallMs, nowElapsedMs)
+        synchronized(cooldownLock) {
+            val anchor = readAnchor(key) ?: return 0L
             val remaining = CooldownState.evaluateRemainingMs(anchor, nowWallMs, nowElapsedMs)
             return if (remaining > 0L) nowWallMs + remaining else 0L
         }
@@ -549,6 +622,17 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
         }
     }
 
+    private fun normalizeSocialFeatureKey(featureKey: String): String? {
+        return when (featureKey.trim().lowercase(Locale.ROOT)) {
+            COOLDOWN_KEY_BLOCK_INSTA_REELS -> COOLDOWN_KEY_BLOCK_INSTA_REELS
+            COOLDOWN_KEY_BLOCK_YT_SHORTS -> COOLDOWN_KEY_BLOCK_YT_SHORTS
+            COOLDOWN_KEY_BLOCK_INSTA_SEARCH -> COOLDOWN_KEY_BLOCK_INSTA_SEARCH
+            COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES -> COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES
+            COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW -> COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW
+            else -> null
+        }
+    }
+
     private fun setFeatureDisabledForCooldownKey(key: String) {
         when (key) {
             COOLDOWN_KEY_PREVENT_UNINSTALL -> isPreventUninstallEnabled = false
@@ -556,6 +640,11 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
             COOLDOWN_KEY_DRUGS -> isDrugsBlockingEnabled = false
             COOLDOWN_KEY_GAMBLING -> isGamblingBlockingEnabled = false
             COOLDOWN_KEY_DATING -> isDatingBlockingEnabled = false
+            COOLDOWN_KEY_BLOCK_INSTA_REELS -> isBlockInstaReelsEnabled = false
+            COOLDOWN_KEY_BLOCK_YT_SHORTS -> isBlockYtShortsEnabled = false
+            COOLDOWN_KEY_BLOCK_INSTA_SEARCH -> isBlockInstaSearchEnabled = false
+            COOLDOWN_KEY_BLOCK_SNAPCHAT_STORIES -> isBlockSnapchatStoriesEnabled = false
+            COOLDOWN_KEY_BLOCK_SNAPCHAT_WEBVIEW -> isBlockSnapchatWebViewEnabled = false
         }
     }
 

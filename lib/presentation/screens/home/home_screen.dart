@@ -17,6 +17,7 @@ import 'widgets/permissions_bottom_sheet.dart';
 import 'widgets/prevent_uninstall_card.dart';
 import 'widgets/protection_setup_banner.dart';
 import 'widgets/scheduled_session_card.dart';
+import 'widgets/social_feed_filters_card.dart';
 
 /// Main dashboard displaying permission readiness, insights, and detox controls.
 class HomeScreen extends StatefulWidget {
@@ -217,6 +218,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       .read<DetoxCubit>()
                                       .cancelCategoryDisable(category),
                                 ),
+                                const SizedBox(height: 16),
+                                const SocialFeedFiltersCard(),
                                 const SizedBox(height: 16),
                                 const AiScreenGuardCard(),
                                 const SizedBox(height: 16),

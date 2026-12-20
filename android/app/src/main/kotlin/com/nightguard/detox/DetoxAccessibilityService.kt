@@ -2,6 +2,8 @@ package com.nightguard.detox
 
 import android.accessibilityservice.AccessibilityService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
@@ -9,12 +11,15 @@ import android.view.accessibility.AccessibilityWindowInfo
 import com.nightguard.detox.data.database.BlockedDomainsDatabase
 import com.nightguard.detox.data.preferences.DetoxPreferences
 import com.nightguard.detox.domain.engine.ContentMatchingEngine
+import com.nightguard.detox.domain.engine.SocialFeedBlockMatch
+import com.nightguard.detox.domain.engine.SocialFeedBlockerEngine
 import com.nightguard.detox.domain.model.ContentMatchResult
 import com.nightguard.detox.guard.ModelAssetStager
 import com.nightguard.detox.guard.ScreenGuardController
 import com.nightguard.detox.platform.accessibility.AntiTamperGuard
 import com.nightguard.detox.platform.accessibility.BrowserContentInspector
 import com.nightguard.detox.platform.accessibility.PermissionRequestGuard
+import com.nightguard.detox.platform.accessibility.SocialFeedInspector
 import com.nightguard.detox.platform.enforcement.DetoxServiceController
 import com.nightguard.detox.platform.permission.BankingAppDetector
 import kotlinx.coroutines.CoroutineScope
@@ -61,9 +66,13 @@ class DetoxAccessibilityService : AccessibilityService() {
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(Dispatchers.Default + serviceJob)
     private val antiTamperGuard = AntiTamperGuard()
+    private val socialFeedInspector = SocialFeedInspector()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val pendingSocialHomeRunnables = mutableListOf<Runnable>()
     private lateinit var prefs: DetoxPreferences
     private lateinit var browserContentInspector: BrowserContentInspector
     private var lastTriggerTime = 0L
+    private var lastSocialBlockTime = 0L
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -120,7 +129,8 @@ class DetoxAccessibilityService : AccessibilityService() {
             if (eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
                 eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
                 eventType != AccessibilityEvent.TYPE_VIEW_CLICKED &&
-                eventType != AccessibilityEvent.TYPE_VIEW_FOCUSED
+                eventType != AccessibilityEvent.TYPE_VIEW_FOCUSED &&
+                eventType != AccessibilityEvent.TYPE_VIEW_SELECTED
             ) {
                 return
             }
@@ -173,23 +183,55 @@ class DetoxAccessibilityService : AccessibilityService() {
             }
             val hasActiveCooldown = if (::prefs.isInitialized) prefs.hasAnyPendingCooldown() else false
 
+            val eventClassName = event.className?.toString() ?: ""
             val checkTamper = !isDoingSettingPermissionRequest &&
                 antiTamperGuard.isTamperRelevantPackage(
                     packageName = eventPkg,
-                    className = event.className?.toString(),
+                    className = eventClassName,
                     preventUninstallEnabled = preventUninstallEnabled,
                     hasActiveCooldown = hasActiveCooldown
                 )
-            val checkBrowser = ::browserContentInspector.isInitialized &&
+
+            val overlayAlreadyShowing = DetoxOverlayService.isRunning && !DetoxOverlayService.isEscapeActive
+            val checkSocialFeed = ::prefs.isInitialized &&
+                !isDoingSettingPermissionRequest &&
+                !overlayAlreadyShowing &&
+                socialFeedInspector.shouldInspectEvent(
+                    eventType = eventType,
+                    contentChangeTypes = event.contentChangeTypes,
+                    packageName = eventPkg,
+                    settings = prefs
+                )
+
+            val isPassiveMeta = !eventPkg.isNullOrEmpty() &&
+                SocialFeedBlockerEngine.isPassiveMetaContentUpdate(
+                    pkg = eventPkg,
+                    eventType = eventType,
+                    className = eventClassName
+                )
+            if (isPassiveMeta &&
+                !checkTamper &&
+                (!::prefs.isInitialized ||
+                    (!prefs.isBlockInstaReelsEnabled && !prefs.isBlockInstaSearchEnabled))
+            ) {
+                return
+            }
+
+            val checkBrowser = !isPassiveMeta &&
+                ::browserContentInspector.isInitialized &&
                 browserContentInspector.shouldInspectEvent(eventType, eventPkg)
 
-            if (!checkTamper && !checkBrowser) {
+            if (!checkTamper && !checkSocialFeed && !checkBrowser) {
                 return
             }
 
             val rootNode = runCatching { rootInActiveWindow }.getOrNull()
+            val sourceNode = if (checkTamper || checkSocialFeed) {
+                runCatching { event.source }.getOrNull()
+            } else {
+                null
+            }
             if (checkTamper) {
-                val sourceNode = runCatching { event.source }.getOrNull()
                 val tamperMessage = antiTamperGuard.evaluateTamperAttempt(
                     event = event,
                     rootNode = rootNode,
@@ -202,6 +244,27 @@ class DetoxAccessibilityService : AccessibilityService() {
                     enforceTamperBlock(tamperMessage)
                     return
                 }
+            }
+
+            if (checkSocialFeed) {
+                val effectivePkg = rootNode?.packageName?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: eventPkg.orEmpty()
+                if (effectivePkg.isNotEmpty() && effectivePkg != packageName) {
+                    socialFeedInspector.inspect(
+                        event = event,
+                        effectivePkg = effectivePkg,
+                        sourceNode = sourceNode,
+                        rootNode = rootNode,
+                        settings = prefs
+                    )?.let { match ->
+                        enforceSocialFeedBlock(match)
+                        return
+                    }
+                }
+            }
+
+            if (isPassiveMeta) {
+                return
             }
 
             if (checkBrowser && rootNode != null) {
@@ -321,6 +384,41 @@ class DetoxAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun enforceSocialFeedBlock(match: SocialFeedBlockMatch) {
+        try {
+            val now = System.currentTimeMillis()
+            if (now - lastSocialBlockTime < 1_500L) return
+            lastSocialBlockTime = now
+
+            Log.w(TAG, "Social feed blocked: ${match.featureKey}")
+            if (::prefs.isInitialized) {
+                prefs.recordBlockEvent(now)
+            }
+            performGlobalAction(GLOBAL_ACTION_BACK)
+            DetoxServiceController.startPenaltyOverlay(
+                context = this,
+                title = match.title,
+                message = match.message
+            )
+
+            lateinit var homeRunnable: Runnable
+            homeRunnable = Runnable {
+                synchronized(pendingSocialHomeRunnables) {
+                    pendingSocialHomeRunnables.remove(homeRunnable)
+                }
+                if (!DetoxOverlayService.isEscapeActive && currentForegroundPackage != packageName) {
+                    runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
+                }
+            }
+            synchronized(pendingSocialHomeRunnables) {
+                pendingSocialHomeRunnables.add(homeRunnable)
+            }
+            mainHandler.postDelayed(homeRunnable, 350L)
+        } catch (t: Throwable) {
+            Log.e(TAG, "enforceSocialFeedBlock error", t)
+        }
+    }
+
     override fun onInterrupt() {
         Log.w(TAG, "DetoxAccessibilityService interrupted")
     }
@@ -328,6 +426,12 @@ class DetoxAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         super.onDestroy()
         try {
+            synchronized(pendingSocialHomeRunnables) {
+                for (runnable in pendingSocialHomeRunnables) {
+                    mainHandler.removeCallbacks(runnable)
+                }
+                pendingSocialHomeRunnables.clear()
+            }
             ScreenGuardController.stopIfAccessibilityMode()
             serviceJob.cancel()
             currentForegroundPackage = null

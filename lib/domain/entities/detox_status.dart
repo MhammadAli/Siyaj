@@ -3,6 +3,7 @@ import 'custom_lists_config.dart';
 import 'detox_permission.dart';
 import 'detox_schedule.dart';
 import 'detox_schedule_window.dart';
+import 'social_feed_feature.dart';
 
 /// Aggregate entity combining the current detox schedule, permissions, category filters, and protection state.
 class DetoxStatus {
@@ -10,6 +11,8 @@ class DetoxStatus {
   final Set<DetoxPermission> grantedPermissions;
   final Set<ContentCategory> enabledCategories;
   final Map<ContentCategory, int> categoryDisableUnlockAtMillis;
+  final Set<SocialFeedFeature> enabledSocialFeatures;
+  final Map<SocialFeedFeature, int> socialFeatureDisableUnlockAtMillis;
   final bool isPreventUninstallEnabled;
   final int? preventUninstallUnlockAtMillis;
   final List<DetoxScheduleWindow> scheduleWindows;
@@ -24,6 +27,8 @@ class DetoxStatus {
     required this.grantedPermissions,
     this.enabledCategories = const {ContentCategory.adult},
     this.categoryDisableUnlockAtMillis = const {},
+    this.enabledSocialFeatures = const {},
+    this.socialFeatureDisableUnlockAtMillis = const {},
     this.isPreventUninstallEnabled = false,
     this.preventUninstallUnlockAtMillis,
     this.scheduleWindows = const [],
@@ -39,6 +44,8 @@ class DetoxStatus {
       grantedPermissions = const {},
       enabledCategories = const {ContentCategory.adult},
       categoryDisableUnlockAtMillis = const {},
+      enabledSocialFeatures = const {},
+      socialFeatureDisableUnlockAtMillis = const {},
       isPreventUninstallEnabled = false,
       preventUninstallUnlockAtMillis = null,
       scheduleWindows = const [],
@@ -62,6 +69,20 @@ class DetoxStatus {
   bool hasPendingDisable(ContentCategory category) =>
       disableUnlockAtMillis(category) != null;
 
+  bool isSocialFeatureEnabled(SocialFeedFeature feature) =>
+      enabledSocialFeatures.contains(feature);
+
+  int? socialFeatureDisableUnlockAt(SocialFeedFeature feature) {
+    final unlockAt = socialFeatureDisableUnlockAtMillis[feature];
+    return (unlockAt != null && unlockAt > 0) ? unlockAt : null;
+  }
+
+  bool hasPendingSocialFeatureDisable(SocialFeedFeature feature) =>
+      isSocialFeatureEnabled(feature) &&
+      socialFeatureDisableUnlockAt(feature) != null;
+
+  int get enabledSocialFeaturesCount => enabledSocialFeatures.length;
+
   bool get isPreventUninstallPendingDisable =>
       isPreventUninstallEnabled &&
       preventUninstallUnlockAtMillis != null &&
@@ -82,6 +103,8 @@ class DetoxStatus {
     Set<DetoxPermission>? grantedPermissions,
     Set<ContentCategory>? enabledCategories,
     Map<ContentCategory, int>? categoryDisableUnlockAtMillis,
+    Set<SocialFeedFeature>? enabledSocialFeatures,
+    Map<SocialFeedFeature, int>? socialFeatureDisableUnlockAtMillis,
     bool? isPreventUninstallEnabled,
     int? preventUninstallUnlockAtMillis,
     bool clearPreventUninstallUnlockAt = false,
@@ -98,6 +121,11 @@ class DetoxStatus {
       enabledCategories: enabledCategories ?? this.enabledCategories,
       categoryDisableUnlockAtMillis:
           categoryDisableUnlockAtMillis ?? this.categoryDisableUnlockAtMillis,
+      enabledSocialFeatures:
+          enabledSocialFeatures ?? this.enabledSocialFeatures,
+      socialFeatureDisableUnlockAtMillis:
+          socialFeatureDisableUnlockAtMillis ??
+          this.socialFeatureDisableUnlockAtMillis,
       isPreventUninstallEnabled:
           isPreventUninstallEnabled ?? this.isPreventUninstallEnabled,
       preventUninstallUnlockAtMillis: clearPreventUninstallUnlockAt
@@ -140,6 +168,19 @@ class DetoxStatus {
     return true;
   }
 
+  static bool _socialCooldownMapEquals(
+    Map<SocialFeedFeature, int> a,
+    Map<SocialFeedFeature, int> b,
+  ) {
+    if (identical(a, b)) return true;
+    for (final feature in SocialFeedFeature.values) {
+      final av = a[feature] ?? 0;
+      final bv = b[feature] ?? 0;
+      if (av != bv) return false;
+    }
+    return true;
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -148,6 +189,10 @@ class DetoxStatus {
         !_cooldownMapEquals(
           other.categoryDisableUnlockAtMillis,
           categoryDisableUnlockAtMillis,
+        ) ||
+        !_socialCooldownMapEquals(
+          other.socialFeatureDisableUnlockAtMillis,
+          socialFeatureDisableUnlockAtMillis,
         ) ||
         other.isPreventUninstallEnabled != isPreventUninstallEnabled ||
         other.preventUninstallUnlockAtMillis !=
@@ -170,6 +215,12 @@ class DetoxStatus {
         return false;
       }
     }
+    for (final feature in SocialFeedFeature.values) {
+      if (isSocialFeatureEnabled(feature) !=
+          other.isSocialFeatureEnabled(feature)) {
+        return false;
+      }
+    }
     return true;
   }
 
@@ -179,7 +230,15 @@ class DetoxStatus {
     Object.hashAllUnordered(grantedPermissions),
     Object.hashAllUnordered(enabledCategories),
     Object.hashAllUnordered(
-      categoryDisableUnlockAtMillis.entries.map((e) => Object.hash(e.key, e.value)),
+      categoryDisableUnlockAtMillis.entries.map(
+        (e) => Object.hash(e.key, e.value),
+      ),
+    ),
+    Object.hashAllUnordered(enabledSocialFeatures),
+    Object.hashAllUnordered(
+      socialFeatureDisableUnlockAtMillis.entries.map(
+        (e) => Object.hash(e.key, e.value),
+      ),
     ),
     isPreventUninstallEnabled,
     preventUninstallUnlockAtMillis,

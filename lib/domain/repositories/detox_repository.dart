@@ -4,6 +4,7 @@ import '../entities/detox_permission.dart';
 import '../entities/detox_schedule_window.dart';
 import '../entities/detox_status.dart';
 import '../entities/installed_app.dart';
+import '../entities/social_feed_feature.dart';
 
 /// Session lifecycle events emitted from the native detox scheduler.
 enum DetoxSessionEvent { started, ended }
@@ -43,6 +44,13 @@ abstract interface class DetoxRepository {
   });
 
   Future<void> cancelCategoryDisable(ContentCategory category);
+
+  Future<void> setSocialFeatureBlocking({
+    required SocialFeedFeature feature,
+    required bool enabled,
+  });
+
+  Future<void> cancelSocialFeatureDisable(SocialFeedFeature feature);
 
   Future<void> setPreventUninstall(bool enabled);
 

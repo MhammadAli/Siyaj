@@ -5,6 +5,7 @@ import '../../domain/entities/detox_permission.dart';
 import '../../domain/entities/detox_schedule_window.dart';
 import '../../domain/entities/detox_status.dart';
 import '../../domain/entities/installed_app.dart';
+import '../../domain/entities/social_feed_feature.dart';
 import '../../domain/exceptions/detox_exception.dart';
 import '../../domain/repositories/detox_repository.dart';
 import '../datasources/detox_platform_datasource.dart';
@@ -158,6 +159,42 @@ class DetoxRepositoryImpl implements DetoxRepository {
       rethrow;
     } on PlatformException catch (e) {
       throw DetoxException(e.message ?? 'Failed to cancel filter timer.');
+    }
+  }
+
+  @override
+  Future<void> setSocialFeatureBlocking({
+    required SocialFeedFeature feature,
+    required bool enabled,
+  }) async {
+    try {
+      final updated = await _dataSource.setSocialFeatureBlocking(
+        feature: feature,
+        enabled: enabled,
+      );
+      if (!updated) {
+        throw const DetoxException('Failed to update social feed filter.');
+      }
+    } on DetoxException {
+      rethrow;
+    } on PlatformException catch (e) {
+      throw DetoxException(
+        e.message ?? 'Failed to update social feed filter.',
+      );
+    }
+  }
+
+  @override
+  Future<void> cancelSocialFeatureDisable(SocialFeedFeature feature) async {
+    try {
+      final canceled = await _dataSource.cancelSocialFeatureDisable(feature);
+      if (!canceled) {
+        throw const DetoxException('Failed to cancel social feed timer.');
+      }
+    } on DetoxException {
+      rethrow;
+    } on PlatformException catch (e) {
+      throw DetoxException(e.message ?? 'Failed to cancel social feed timer.');
     }
   }
 

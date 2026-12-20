@@ -258,6 +258,12 @@ object ContentMatchingEngine {
             }
         }
 
+        SocialFeedBlockerEngine.evaluateBrowserUrl(
+            rawUrl = decodedText,
+            packageName = packageName,
+            settings = settings
+        )?.let { return it }
+
         // Layer 2: Category & SQLite domain blocklist matching
         val candidateDomains = LinkedHashSet<String>()
         if (normalizedDomain != null && !UrlNormalizerEngine.isSearchEngineHost(normalizedDomain)) {

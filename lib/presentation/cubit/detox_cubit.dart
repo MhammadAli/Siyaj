@@ -6,6 +6,7 @@ import '../../domain/entities/detox_permission.dart';
 import '../../domain/entities/detox_schedule_window.dart';
 import '../../domain/entities/detox_status.dart';
 import '../../domain/entities/installed_app.dart';
+import '../../domain/entities/social_feed_feature.dart';
 import '../../domain/exceptions/detox_exception.dart';
 import '../../domain/repositories/detox_repository.dart';
 import '../../domain/usecases/cancel_detox_schedule.dart';
@@ -292,6 +293,68 @@ class DetoxCubit extends Cubit<DetoxState> {
     if (repo == null) return;
     try {
       await repo.cancelCategoryDisable(category);
+      await refresh();
+    } catch (e) {
+      emit(state.copyWith(errorMessage: _formatError(e)));
+    }
+  }
+
+  Future<void> toggleSocialFeature(
+    SocialFeedFeature feature,
+    bool enabled,
+  ) async {
+    final repo = repository;
+    if (repo == null) return;
+    if (state.status.schedule.isActive && !enabled) {
+      emit(
+        state.copyWith(
+          errorMessage:
+              'Cannot modify social feed filters during an active session.',
+        ),
+      );
+      return;
+    }
+
+    final previousStatus = state.status;
+    if (enabled) {
+      final updatedFeatures = Set<SocialFeedFeature>.from(
+        previousStatus.enabledSocialFeatures,
+      )..add(feature);
+      final updatedCooldowns = Map<SocialFeedFeature, int>.from(
+        previousStatus.socialFeatureDisableUnlockAtMillis,
+      )..remove(feature);
+      emit(
+        state.copyWith(
+          status: previousStatus.copyWith(
+            enabledSocialFeatures: Set<SocialFeedFeature>.unmodifiable(
+              updatedFeatures,
+            ),
+            socialFeatureDisableUnlockAtMillis:
+                Map<SocialFeedFeature, int>.unmodifiable(updatedCooldowns),
+          ),
+          clearError: true,
+        ),
+      );
+    }
+
+    try {
+      await repo.setSocialFeatureBlocking(feature: feature, enabled: enabled);
+      await refresh();
+    } catch (e) {
+      emit(
+        state.copyWith(
+          status: previousStatus,
+          errorMessage: _formatError(e),
+        ),
+      );
+    }
+  }
+
+  Future<void> cancelSocialFeatureDisable(SocialFeedFeature feature) async {
+    final repo = repository;
+    if (repo == null) return;
+    try {
+      await repo.cancelSocialFeatureDisable(feature);
       await refresh();
     } catch (e) {
       emit(state.copyWith(errorMessage: _formatError(e)));
