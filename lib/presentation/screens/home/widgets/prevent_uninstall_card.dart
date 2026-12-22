@@ -24,7 +24,7 @@ class PreventUninstallCard extends StatelessWidget {
           backgroundColor: NightGuardColors.surface,
           title: const Text('Enable Prevent Uninstall?'),
           content: const Text(
-            'Night Guard will block uninstallation, Force Stop, clearing data, and device bypass screens. Once enabled, turning this off requires a 72-hour waiting period.',
+            'Siyaj will block uninstallation, Force Stop, clearing data, and device bypass screens. Once enabled, turning this off requires a 72-hour waiting period.',
           ),
           actions: [
             TextButton(

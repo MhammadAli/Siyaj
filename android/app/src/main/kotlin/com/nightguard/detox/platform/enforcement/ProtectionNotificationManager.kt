@@ -35,10 +35,10 @@ object ProtectionNotificationManager {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Night Guard Protection",
+                "Siyaj Protection",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Active Night Guard protection services"
+                description = "Active Siyaj protection services"
                 setShowBadge(false)
             }
             nm.createNotificationChannel(channel)
@@ -59,7 +59,7 @@ object ProtectionNotificationManager {
 
         val (title, body) = synchronized(stateLock) {
             if (isDetoxSessionActive) {
-                "Night Guard • Detox Active" to "Scheduled detox lockdown is currently active."
+                "Siyaj • Detox Active" to "Scheduled detox lockdown is currently active."
             } else {
                 val activeShields = buildList {
                     if (isScreenGuardActive) add("AI Screen Guard")
@@ -71,7 +71,7 @@ object ProtectionNotificationManager {
                 } else {
                     "Active: ${activeShields.joinToString(" • ")}"
                 }
-                "Night Guard Protection" to summary
+                "Siyaj Protection" to summary
             }
         }
 

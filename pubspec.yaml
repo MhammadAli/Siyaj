@@ -1,7 +1,7 @@
 name: night_guard2
 description: "Digital wellbeing, scheduled screen lockdown, on-device AI screen guard, and content protection for Android."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.12.1

@@ -44,7 +44,7 @@ class OverlayTimerController(
             titleText?.setTextColor(Color.parseColor("#F87171"))
             endsAtText?.text = customWarningMessage ?: "UNINSTALL PENALTY ACTIVE"
             endsAtText?.setTextColor(Color.parseColor("#FCA5A5"))
-            subtitleText?.text = "Protected by Night Guard."
+            subtitleText?.text = "Protected by Siyaj."
         } else {
             val now = Calendar.getInstance()
             val activeEndMs = DetoxScheduleEvaluator.activeEndMillis(

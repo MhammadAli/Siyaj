@@ -42,7 +42,7 @@ class _NightGuardAppState extends State<NightGuardApp>
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Night Guard',
+      title: 'Siyaj',
       debugShowCheckedModeBanner: false,
       theme: NightGuardTheme.darkTheme,
       home: const HomeScreen(),

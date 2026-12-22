@@ -84,7 +84,7 @@ class ProjectionCapturer(
             imageReader = reader
 
             virtualDisplay = projection.createVirtualDisplay(
-                "NightGuardScreenCapture",
+                "SiyajScreenCapture",
                 width,
                 height,
                 densityDpi,

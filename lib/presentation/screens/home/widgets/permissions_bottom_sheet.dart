@@ -75,7 +75,7 @@ class PermissionsBottomSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Grant these system permissions so Night Guard stays active and tamper-resistant.',
+                  'Grant these system permissions so Siyaj stays active and tamper-resistant.',
                   style: TextStyle(
                     fontSize: 13,
                     color: NightGuardColors.textSecondary,

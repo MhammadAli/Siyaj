@@ -8,7 +8,7 @@ internal object AntiTamperRules {
     const val PKG_GOOGLE_PERMISSION_CONTROLLER = "com.google.android.permissioncontroller"
     const val PKG_ANDROID_PERMISSION_CONTROLLER = "com.android.permissioncontroller"
 
-    val NIGHT_GUARD_TOKENS = listOf("night_guard", "night guard")
+    val APP_NAME_TOKENS = listOf("siyaj", "com.nightguard.detox")
 
     // =========================================================================
     // ALWAYS-ACTIVE PERMISSION PROTECTION RULES
@@ -30,8 +30,7 @@ internal object AntiTamperRules {
     )
 
     val ACCESSIBILITY_CONTEXT_TEXTS = listOf(
-        "use night_guard",
-        "use night guard",
+        "use siyaj",
         "shortcut",
         "accessibility",
         "downloaded apps",
@@ -41,10 +40,8 @@ internal object AntiTamperRules {
     )
 
     val STOP_CONFIRMATION_TEXTS = listOf(
-        "stop night_guard",
-        "stop night guard",
-        "turn off night_guard",
-        "turn off night guard"
+        "stop siyaj",
+        "turn off siyaj"
     )
 
     val PERMISSION_SETTINGS_CLASSES = listOf(

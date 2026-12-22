@@ -1,6 +1,7 @@
 package com.nightguard.detox
 
 import com.nightguard.detox.platform.accessibility.AntiTamperGuard
+import com.nightguard.detox.platform.accessibility.AntiTamperRules
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -76,5 +77,16 @@ class AntiTamperGuardTest {
                 preventUninstallEnabled = true
             )
         )
+    }
+
+    @Test
+    fun `anti-tamper rules match Siyaj and not Night Guard`() {
+        assertTrue(AntiTamperRules.APP_NAME_TOKENS.contains("siyaj"))
+        assertTrue(AntiTamperRules.ACCESSIBILITY_CONTEXT_TEXTS.contains("use siyaj"))
+        assertTrue(AntiTamperRules.STOP_CONFIRMATION_TEXTS.contains("stop siyaj"))
+        assertTrue(AntiTamperRules.STOP_CONFIRMATION_TEXTS.contains("turn off siyaj"))
+        assertFalse(AntiTamperRules.APP_NAME_TOKENS.any { it.contains("night guard") || it.contains("night_guard") })
+        assertFalse(AntiTamperRules.ACCESSIBILITY_CONTEXT_TEXTS.any { it.contains("night guard") || it.contains("night_guard") })
+        assertFalse(AntiTamperRules.STOP_CONFIRMATION_TEXTS.any { it.contains("night guard") || it.contains("night_guard") })
     }
 }

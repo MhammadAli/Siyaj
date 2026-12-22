@@ -104,7 +104,7 @@ class ScreenGuardMethodCallHandler(
             if (!isAccessibilityReady) {
                 result.error(
                     "ACCESSIBILITY_PERMISSION_REQUIRED",
-                    "Enable Night Guard Accessibility Service in Protection Setup for silent screen protection.",
+                    "Enable Siyaj Accessibility Service in Protection Setup for silent screen protection.",
                     null
                 )
                 return

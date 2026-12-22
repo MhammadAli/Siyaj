@@ -27,38 +27,38 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final m = manufacturer.toLowerCase();
     if (m.contains('huawei') || m.contains('honor')) {
       return const [
-        'Open Settings -> Battery -> App launch, find Night Guard, and turn OFF "Manage automatically".',
+        'Open Settings -> Battery -> App launch, find Siyaj, and turn OFF "Manage automatically".',
         'Enable Auto-launch, Secondary launch, and Run in background.',
-        'Lock Night Guard in Recent Apps by swiping down on its card so EMUI does not stop AI Screen Guard.',
+        'Lock Siyaj in Recent Apps by swiping down on its card so EMUI does not stop AI Screen Guard.',
       ];
     }
     if (m.contains('xiaomi') || m.contains('redmi') || m.contains('poco')) {
       return const [
-        'Enable Autostart for Night Guard in MIUI Security settings.',
-        'Set Battery Saver to "No restrictions" for Night Guard.',
-        'Lock Night Guard in Recent Apps so MIUI memory cleaner preserves background shields.',
+        'Enable Autostart for Siyaj in MIUI Security settings.',
+        'Set Battery Saver to "No restrictions" for Siyaj.',
+        'Lock Siyaj in Recent Apps so MIUI memory cleaner preserves background shields.',
       ];
     }
     if (m.contains('samsung')) {
       return const [
-        'Open Device Care -> Battery -> Background usage limits and add Night Guard to "Never sleeping apps".',
-        'Set Night Guard Battery usage to "Unrestricted".',
+        'Open Device Care -> Battery -> Background usage limits and add Siyaj to "Never sleeping apps".',
+        'Set Siyaj Battery usage to "Unrestricted".',
       ];
     }
     if (m.contains('oppo') || m.contains('realme') || m.contains('oneplus')) {
       return const [
         'Allow Auto-launch / Startup and "Allow background activity" in App Battery management.',
-        'Lock Night Guard in Recent Tasks to keep background protection running overnight.',
+        'Lock Siyaj in Recent Tasks to keep background protection running overnight.',
       ];
     }
     if (m.contains('vivo') || m.contains('iqoo')) {
       return const [
-        'Enable High background power consumption and Autostart for Night Guard.',
+        'Enable High background power consumption and Autostart for Siyaj.',
       ];
     }
     return const [
-      'Ensure Battery Optimization is set to Unrestricted / Don\'t optimize for Night Guard.',
-      'Avoid force-closing Night Guard from Recent Apps while protection is active.',
+      'Ensure Battery Optimization is set to Unrestricted / Don\'t optimize for Siyaj.',
+      'Avoid force-closing Siyaj from Recent Apps while protection is active.',
     ];
   }
 
@@ -160,7 +160,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             ),
                             const SizedBox(height: 6),
                             const Text(
-                              'Grant these permissions so Night Guard can block restricted websites, guard against tampering, and enforce detox schedules.',
+                              'Grant these permissions so Siyaj can block restricted websites, guard against tampering, and enforce detox schedules.',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: NightGuardColors.textSecondary,
@@ -278,7 +278,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             const SizedBox(height: 12),
                             InfoBanner(
                               message: status.allPermissionsGranted
-                                  ? 'All core permissions are granted. Night Guard is ready!'
+                                  ? 'All core permissions are granted. Siyaj is ready!'
                                   : '${status.missingPermissionsCount} permission(s) still pending — you can grant them anytime from Protection Setup.',
                               accentColor: status.allPermissionsGranted
                                   ? NightGuardColors.emerald
