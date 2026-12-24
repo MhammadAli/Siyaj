@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
 import com.nightguard.detox.domain.engine.CooldownState
+import com.nightguard.detox.domain.engine.RepeatBlockCooldownEngine
 import com.nightguard.detox.domain.model.DetoxScheduleConfig
 import com.nightguard.detox.domain.model.DetoxScheduleWindow
 import com.nightguard.detox.domain.repository.DetoxSettingsRepository
@@ -56,6 +57,7 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
 
         const val COOLDOWN_KEY_PREVENT_UNINSTALL = "prevent_uninstall"
         const val COOLDOWN_KEY_SCREEN_GUARD = "screen_guard"
+        const val COOLDOWN_KEY_REPEAT_BLOCK = "repeat_block"
         const val COOLDOWN_KEY_DRUGS = "drugs"
         const val COOLDOWN_KEY_GAMBLING = "gambling"
         const val COOLDOWN_KEY_DATING = "dating"
@@ -71,6 +73,10 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
         const val BLACKLIST_TYPE_WORD = "word"
         const val BLACKLIST_TYPE_PHRASE = "phrase"
         private const val KEY_PENDING_BLACKLIST_COOLDOWNS = "pending_blacklist_cooldown_ids"
+        private const val KEY_RB_STRIKES = "repeat_block_strikes"
+        private const val KEY_RB_ESCALATION_LEVEL = "repeat_block_escalation_level"
+        private const val KEY_RB_LAST_COOLDOWN_END_WALL_MS = "repeat_block_last_end_wall_ms"
+        private const val KEY_RB_LAST_COOLDOWN_END_ELAPSED_MS = "repeat_block_last_end_elapsed_ms"
 
         private val ALL_COOLDOWN_KEYS = listOf(
             COOLDOWN_KEY_PREVENT_UNINSTALL,
@@ -415,12 +421,91 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
         }
     }
 
+    override fun recordRepeatBlockStrike(): RepeatBlockCooldownEngine.StrikeOutcome =
+        recordRepeatBlockStrike(System.currentTimeMillis(), SystemClock.elapsedRealtime())
+
+    fun recordRepeatBlockStrike(
+        nowWallMs: Long,
+        nowElapsedMs: Long
+    ): RepeatBlockCooldownEngine.StrikeOutcome {
+        synchronized(cooldownLock) {
+            val current = readRepeatBlockStateLocked()
+            val (next, outcome) = RepeatBlockCooldownEngine.recordStrike(current, nowWallMs, nowElapsedMs)
+            if (next != current) {
+                writeRepeatBlockStateLocked(next)
+            }
+            return outcome
+        }
+    }
+
+    override fun getRepeatBlockCooldownRemainingMillis(): Long =
+        getRepeatBlockCooldownRemainingMillis(System.currentTimeMillis(), SystemClock.elapsedRealtime())
+
+    fun getRepeatBlockCooldownRemainingMillis(nowWallMs: Long, nowElapsedMs: Long): Long {
+        synchronized(cooldownLock) {
+            val current = readRepeatBlockStateLocked()
+            val reconciled = RepeatBlockCooldownEngine.reconcile(current, nowWallMs, nowElapsedMs)
+            if (reconciled != current) {
+                writeRepeatBlockStateLocked(reconciled)
+            }
+            return RepeatBlockCooldownEngine.remainingCooldownMs(reconciled, nowWallMs, nowElapsedMs)
+        }
+    }
+
+    override fun getRepeatBlockCooldownDurationMinutes(): Int {
+        synchronized(cooldownLock) {
+            val current = readRepeatBlockStateLocked()
+            return RepeatBlockCooldownEngine.activeCooldownDurationMinutes(current)
+        }
+    }
+
+    override fun hasActiveRepeatBlockCooldown(): Boolean =
+        getRepeatBlockCooldownRemainingMillis() > 0L
+
+    private fun readRepeatBlockStateLocked(): RepeatBlockCooldownEngine.RepeatBlockState {
+        return RepeatBlockCooldownEngine.RepeatBlockState(
+            strikes = RepeatBlockCooldownEngine.deserializeStrikes(prefs.getString(KEY_RB_STRIKES, null)),
+            escalationLevel = prefs.getInt(KEY_RB_ESCALATION_LEVEL, 0),
+            lastCooldownEndWallMs = prefs.getLong(KEY_RB_LAST_COOLDOWN_END_WALL_MS, 0L),
+            lastCooldownEndElapsedMs = prefs.getLong(KEY_RB_LAST_COOLDOWN_END_ELAPSED_MS, 0L),
+            activeCooldownAnchor = readAnchor(COOLDOWN_KEY_REPEAT_BLOCK)
+        )
+    }
+
+    private fun writeRepeatBlockStateLocked(state: RepeatBlockCooldownEngine.RepeatBlockState) {
+        val editor = prefs.edit()
+            .putString(KEY_RB_STRIKES, RepeatBlockCooldownEngine.serializeStrikes(state.strikes))
+            .putInt(KEY_RB_ESCALATION_LEVEL, state.escalationLevel)
+            .putLong(KEY_RB_LAST_COOLDOWN_END_WALL_MS, state.lastCooldownEndWallMs)
+            .putLong(KEY_RB_LAST_COOLDOWN_END_ELAPSED_MS, state.lastCooldownEndElapsedMs)
+
+        val anchor = state.activeCooldownAnchor
+        if (anchor != null) {
+            editor
+                .putLong("cooldown_${COOLDOWN_KEY_REPEAT_BLOCK}_remaining_ms", anchor.remainingAtAnchorMs)
+                .putLong("cooldown_${COOLDOWN_KEY_REPEAT_BLOCK}_wall_ms", anchor.anchorWallMs)
+                .putLong("cooldown_${COOLDOWN_KEY_REPEAT_BLOCK}_elapsed_ms", anchor.anchorElapsedMs)
+        } else {
+            editor
+                .remove("cooldown_${COOLDOWN_KEY_REPEAT_BLOCK}_remaining_ms")
+                .remove("cooldown_${COOLDOWN_KEY_REPEAT_BLOCK}_wall_ms")
+                .remove("cooldown_${COOLDOWN_KEY_REPEAT_BLOCK}_elapsed_ms")
+        }
+        editor.apply()
+    }
+
     override fun reconcileCooldowns() {
         reconcileCooldowns(System.currentTimeMillis(), SystemClock.elapsedRealtime())
     }
 
     fun reconcileCooldowns(nowWallMs: Long, nowElapsedMs: Long) {
         synchronized(cooldownLock) {
+            val rbCurrent = readRepeatBlockStateLocked()
+            val rbNext = RepeatBlockCooldownEngine.reconcile(rbCurrent, nowWallMs, nowElapsedMs)
+            if (rbNext != rbCurrent) {
+                writeRepeatBlockStateLocked(rbNext)
+            }
+
             for (key in ALL_COOLDOWN_KEYS) {
                 val anchor = readAnchor(key) ?: continue
                 val remaining = CooldownState.evaluateRemainingMs(anchor, nowWallMs, nowElapsedMs)
@@ -481,6 +566,7 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
         reconcileCooldowns(nowWallMs, nowElapsedMs)
         synchronized(cooldownLock) {
             return ALL_COOLDOWN_KEYS.any { readAnchor(it) != null } ||
+                readAnchor(COOLDOWN_KEY_REPEAT_BLOCK) != null ||
                 readStringSetCopy(KEY_PENDING_BLACKLIST_COOLDOWNS).isNotEmpty()
         }
     }

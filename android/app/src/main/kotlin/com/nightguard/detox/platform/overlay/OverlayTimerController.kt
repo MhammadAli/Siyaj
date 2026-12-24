@@ -11,9 +11,17 @@ import com.nightguard.detox.domain.model.DetoxScheduleEvaluator
 import com.nightguard.detox.domain.repository.DetoxSettingsRepository
 import java.util.Calendar
 
+enum class OverlayDisplayMode {
+    PENALTY,
+    DETOX_SESSION,
+    REPEAT_BLOCK_COOLDOWN
+}
+
 class OverlayTimerController(
     private val settings: DetoxSettingsRepository,
-    private val onPenaltyFinished: () -> Unit
+    private val onPenaltyFinished: () -> Unit,
+    private val onCooldownFinished: () -> Unit = {},
+    private val onSessionEndedIntoCooldown: () -> Unit = {}
 ) {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -32,60 +40,101 @@ class OverlayTimerController(
     }
 
     fun start(
-        isPenaltyMode: Boolean,
+        mode: OverlayDisplayMode,
         penaltyEndTimeMillis: Long,
         customWarningTitle: String?,
-        customWarningMessage: String?
+        customWarningMessage: String?,
+        customWarningSubtitle: String? = null,
+        isWarningSubtitle: Boolean = false
     ) {
         stop()
 
-        if (isPenaltyMode) {
-            titleText?.text = customWarningTitle ?: "ACCESS RESTRICTED"
-            titleText?.setTextColor(Color.parseColor("#F87171"))
-            endsAtText?.text = customWarningMessage ?: "UNINSTALL PENALTY ACTIVE"
-            endsAtText?.setTextColor(Color.parseColor("#FCA5A5"))
-            subtitleText?.text = "Protected by Siyaj."
-        } else {
-            val now = Calendar.getInstance()
-            val activeEndMs = DetoxScheduleEvaluator.activeEndMillis(
-                windows = settings.getScheduleWindows(),
-                quickLockEndMillis = settings.quickLockEndTimeMillis,
-                now = now
-            )
-            val endLabel = if (activeEndMs != null) {
-                DetoxScheduleEvaluator.formatEndTime12h(activeEndMs)
-            } else {
-                settings.getScheduleConfig().formatEndTime12h()
+        when (mode) {
+            OverlayDisplayMode.PENALTY -> {
+                titleText?.text = customWarningTitle ?: "ACCESS RESTRICTED"
+                titleText?.setTextColor(Color.parseColor("#F87171"))
+                endsAtText?.text = customWarningMessage ?: "UNINSTALL PENALTY ACTIVE"
+                endsAtText?.setTextColor(Color.parseColor("#FCA5A5"))
+                subtitleText?.text = customWarningSubtitle ?: "Protected by Siyaj."
+                subtitleText?.setTextColor(
+                    Color.parseColor(if (isWarningSubtitle) "#FBBF24" else "#94A3B8")
+                )
             }
-            titleText?.text = "DETOX ACTIVE"
-            titleText?.setTextColor(Color.parseColor("#FBBF24"))
-            endsAtText?.text = "Session ends at $endLabel"
-            endsAtText?.setTextColor(Color.parseColor("#E2E8F0"))
-            subtitleText?.text = "Device is locked down. Rest well."
+
+            OverlayDisplayMode.DETOX_SESSION -> {
+                val now = Calendar.getInstance()
+                val activeEndMs = DetoxScheduleEvaluator.activeEndMillis(
+                    windows = settings.getScheduleWindows(),
+                    quickLockEndMillis = settings.quickLockEndTimeMillis,
+                    now = now
+                )
+                val endLabel = if (activeEndMs != null) {
+                    DetoxScheduleEvaluator.formatEndTime12h(activeEndMs)
+                } else {
+                    settings.getScheduleConfig().formatEndTime12h()
+                }
+                titleText?.text = "DETOX ACTIVE"
+                titleText?.setTextColor(Color.parseColor("#FBBF24"))
+                endsAtText?.text = "Session ends at $endLabel"
+                endsAtText?.setTextColor(Color.parseColor("#E2E8F0"))
+                subtitleText?.text = "Device is locked down. Rest well."
+                subtitleText?.setTextColor(Color.parseColor("#94A3B8"))
+            }
+
+            OverlayDisplayMode.REPEAT_BLOCK_COOLDOWN -> {
+                val initialRemaining = settings.getRepeatBlockCooldownRemainingMillis()
+                val durationMinutes = settings.getRepeatBlockCooldownDurationMinutes()
+                val endLabel = DetoxScheduleEvaluator.formatEndTime12h(
+                    System.currentTimeMillis() + initialRemaining
+                )
+                titleText?.text = "COOL-DOWN ACTIVE"
+                titleText?.setTextColor(Color.parseColor("#818CF8"))
+                endsAtText?.text = "$durationMinutes-minute cool-down • Ends at $endLabel"
+                endsAtText?.setTextColor(Color.parseColor("#E2E8F0"))
+                subtitleText?.text = "Repeated blocks detected. Take a short breather and reset."
+                subtitleText?.setTextColor(Color.parseColor("#94A3B8"))
+            }
         }
 
         val runnable = object : Runnable {
             override fun run() {
                 val now = Calendar.getInstance()
-                if (isPenaltyMode) {
-                    val diffMillis = penaltyEndTimeMillis - now.timeInMillis
-                    countdownText?.text = DetoxScheduleConfig.formatCountdown(diffMillis)
-                    if (diffMillis <= 0L) {
-                        onPenaltyFinished()
-                        return
+                when (mode) {
+                    OverlayDisplayMode.PENALTY -> {
+                        val diffMillis = penaltyEndTimeMillis - now.timeInMillis
+                        countdownText?.text = DetoxScheduleConfig.formatCountdown(diffMillis)
+                        if (diffMillis <= 0L) {
+                            onPenaltyFinished()
+                            return
+                        }
                     }
-                } else {
-                    val activeEndMs = DetoxScheduleEvaluator.activeEndMillis(
-                        windows = settings.getScheduleWindows(),
-                        quickLockEndMillis = settings.quickLockEndTimeMillis,
-                        now = now
-                    )
-                    val diffMillis = if (activeEndMs != null) {
-                        (activeEndMs - now.timeInMillis).coerceAtLeast(0L)
-                    } else {
-                        settings.getScheduleConfig().remainingMillisUntilEnd(now)
+
+                    OverlayDisplayMode.DETOX_SESSION -> {
+                        val activeEndMs = DetoxScheduleEvaluator.activeEndMillis(
+                            windows = settings.getScheduleWindows(),
+                            quickLockEndMillis = settings.quickLockEndTimeMillis,
+                            now = now
+                        )
+                        if (activeEndMs == null && settings.hasActiveRepeatBlockCooldown()) {
+                            onSessionEndedIntoCooldown()
+                            return
+                        }
+                        val diffMillis = if (activeEndMs != null) {
+                            (activeEndMs - now.timeInMillis).coerceAtLeast(0L)
+                        } else {
+                            settings.getScheduleConfig().remainingMillisUntilEnd(now)
+                        }
+                        countdownText?.text = DetoxScheduleConfig.formatCountdown(diffMillis)
                     }
-                    countdownText?.text = DetoxScheduleConfig.formatCountdown(diffMillis)
+
+                    OverlayDisplayMode.REPEAT_BLOCK_COOLDOWN -> {
+                        val remainingMillis = settings.getRepeatBlockCooldownRemainingMillis()
+                        countdownText?.text = DetoxScheduleConfig.formatCountdown(remainingMillis)
+                        if (remainingMillis <= 0L) {
+                            onCooldownFinished()
+                            return
+                        }
+                    }
                 }
                 handler.postDelayed(this, 1000L)
             }

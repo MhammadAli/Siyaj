@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import com.nightguard.detox.data.database.BlockedDomainsDatabase
 import com.nightguard.detox.data.preferences.DetoxPreferences
 import com.nightguard.detox.domain.engine.ContentMatchingEngine
+import com.nightguard.detox.domain.engine.RepeatBlockCooldownEngine
 import com.nightguard.detox.domain.engine.SocialFeedBlockMatch
 import com.nightguard.detox.domain.engine.SocialFeedBlockerEngine
 import com.nightguard.detox.domain.model.ContentMatchResult
@@ -218,6 +219,7 @@ class DetoxAccessibilityService : AccessibilityService() {
             }
 
             val checkBrowser = !isPassiveMeta &&
+                !overlayAlreadyShowing &&
                 ::browserContentInspector.isInitialized &&
                 browserContentInspector.shouldInspectEvent(eventType, eventPkg)
 
@@ -338,7 +340,7 @@ class DetoxAccessibilityService : AccessibilityService() {
 
             Log.w(TAG, "Tamper interception triggered: $message")
             DetoxServiceController.navigateToHome(this)
-            DetoxServiceController.startPenaltyOverlay(this, message = message)
+            DetoxServiceController.handleBlockEnforcement(this, message = message, isTamper = true)
             lockScreenIfSupported()
         } catch (t: Throwable) {
             Log.e(TAG, "enforceTamperBlock error", t)
@@ -357,7 +359,7 @@ class DetoxAccessibilityService : AccessibilityService() {
             }
             performGlobalAction(GLOBAL_ACTION_HOME)
             DetoxServiceController.navigateToHome(this, clearTask = false)
-            DetoxServiceController.startPenaltyOverlay(
+            DetoxServiceController.handleBlockEnforcement(
                 context = this,
                 title = "App Blocked",
                 message = "Access to this app is restricted by your personal blocklist."
@@ -374,10 +376,13 @@ class DetoxAccessibilityService : AccessibilityService() {
                 prefs.recordBlockEvent()
             }
             performGlobalAction(GLOBAL_ACTION_BACK)
-            DetoxServiceController.startPenaltyOverlay(
+            DetoxServiceController.handleBlockEnforcement(
                 context = this,
+                title = result.title,
                 message = result.message,
-                title = result.title
+                onCooldownStarted = {
+                    runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
+                }
             )
         } catch (t: Throwable) {
             Log.e(TAG, "triggerUrlBlock error", t)
@@ -395,25 +400,32 @@ class DetoxAccessibilityService : AccessibilityService() {
                 prefs.recordBlockEvent(now)
             }
             performGlobalAction(GLOBAL_ACTION_BACK)
-            DetoxServiceController.startPenaltyOverlay(
+            val outcome = DetoxServiceController.handleBlockEnforcement(
                 context = this,
                 title = match.title,
-                message = match.message
-            )
-
-            lateinit var homeRunnable: Runnable
-            homeRunnable = Runnable {
-                synchronized(pendingSocialHomeRunnables) {
-                    pendingSocialHomeRunnables.remove(homeRunnable)
-                }
-                if (!DetoxOverlayService.isEscapeActive && currentForegroundPackage != packageName) {
+                message = match.message,
+                onCooldownStarted = {
                     runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
                 }
+            )
+
+            if (outcome !is RepeatBlockCooldownEngine.StrikeOutcome.CooldownTriggered &&
+                outcome !is RepeatBlockCooldownEngine.StrikeOutcome.AlreadyInCooldown
+            ) {
+                lateinit var homeRunnable: Runnable
+                homeRunnable = Runnable {
+                    synchronized(pendingSocialHomeRunnables) {
+                        pendingSocialHomeRunnables.remove(homeRunnable)
+                    }
+                    if (!DetoxOverlayService.isEscapeActive && currentForegroundPackage != packageName) {
+                        runCatching { performGlobalAction(GLOBAL_ACTION_HOME) }
+                    }
+                }
+                synchronized(pendingSocialHomeRunnables) {
+                    pendingSocialHomeRunnables.add(homeRunnable)
+                }
+                mainHandler.postDelayed(homeRunnable, 350L)
             }
-            synchronized(pendingSocialHomeRunnables) {
-                pendingSocialHomeRunnables.add(homeRunnable)
-            }
-            mainHandler.postDelayed(homeRunnable, 350L)
         } catch (t: Throwable) {
             Log.e(TAG, "enforceSocialFeedBlock error", t)
         }

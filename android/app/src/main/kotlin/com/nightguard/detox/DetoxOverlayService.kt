@@ -27,11 +27,14 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.nightguard.detox.data.preferences.DetoxPreferences
 import com.nightguard.detox.platform.bridge.DetoxEventStreamHandler
+import com.nightguard.detox.platform.enforcement.DetoxScheduler
 import com.nightguard.detox.platform.enforcement.DetoxServiceController
 import com.nightguard.detox.platform.enforcement.ProtectionNotificationManager
 import com.nightguard.detox.platform.overlay.AllowedAppEscapeTracker
 import com.nightguard.detox.platform.overlay.EscapeAction
 import com.nightguard.detox.platform.overlay.EscapeState
+import com.nightguard.detox.platform.overlay.OverlayDisplayMode
+import com.nightguard.detox.platform.overlay.OverlayLockMode
 import com.nightguard.detox.platform.overlay.OverlaySessionPolicy
 import com.nightguard.detox.platform.overlay.OverlayTimerController
 import com.nightguard.detox.platform.overlay.PenaltyCompletionAction
@@ -80,6 +83,8 @@ class DetoxOverlayService : Service() {
     private var penaltyEndTime: Long = 0L
     private var customWarningMessage: String? = null
     private var customWarningTitle: String? = null
+    private var customWarningSubtitle: String? = null
+    private var isWarningSubtitle: Boolean = false
 
     private var utilitySuite: ResolvedUtilitySuite? = null
     private var escapeMonitorRunnable: Runnable? = null
@@ -106,11 +111,18 @@ class DetoxOverlayService : Service() {
             utilitySuite = runCatching { SessionUtilityAppsResolver.resolve(this) }.getOrNull()
             timerController = OverlayTimerController(
                 settings = prefs,
-                onPenaltyFinished = ::handlePenaltyFinished
+                onPenaltyFinished = ::handlePenaltyFinished,
+                onCooldownFinished = ::handleCooldownFinished,
+                onSessionEndedIntoCooldown = ::handleSessionEndedIntoCooldown
             )
-            val sessionActive = OverlaySessionPolicy.hasActiveDetoxSession(prefs)
+            val lockMode = OverlaySessionPolicy.currentLockMode(prefs)
             ProtectionNotificationManager.ensureChannel(this)
-            ProtectionNotificationManager.updateOverlay(this, active = true, isSession = sessionActive)
+            ProtectionNotificationManager.updateOverlay(
+                context = this,
+                active = true,
+                isSession = lockMode == OverlayLockMode.DETOX_SESSION,
+                isCooldown = lockMode == OverlayLockMode.REPEAT_BLOCK_COOLDOWN
+            )
             val notification = ProtectionNotificationManager.buildNotification(this)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(
@@ -138,10 +150,11 @@ class DetoxOverlayService : Service() {
             }
 
             val penalty = intent?.getBooleanExtra(DetoxServiceController.EXTRA_PENALTY_MODE, false) ?: false
-            val sessionActive = OverlaySessionPolicy.hasActiveDetoxSession(prefs)
+            val lockMode = OverlaySessionPolicy.currentLockMode(prefs)
+            val hasActiveLock = lockMode != OverlayLockMode.NONE
 
-            if (intent == null && !sessionActive) {
-                Log.d(TAG, "Restarted with null intent and no active detox session; stopping.")
+            if (intent == null && !hasActiveLock) {
+                Log.d(TAG, "Restarted with null intent and no active detox session or cool-down; stopping.")
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -153,14 +166,23 @@ class DetoxOverlayService : Service() {
                 penaltyEndTime = System.currentTimeMillis() + PENALTY_DURATION_MS
                 customWarningMessage = intent.getStringExtra(DetoxServiceController.EXTRA_WARNING_MESSAGE)
                 customWarningTitle = intent.getStringExtra(DetoxServiceController.EXTRA_WARNING_TITLE)
+                customWarningSubtitle = intent.getStringExtra(DetoxServiceController.EXTRA_WARNING_SUBTITLE)
+                isWarningSubtitle = intent.getBooleanExtra(DetoxServiceController.EXTRA_WARNING_SUBTITLE_IS_ALERT, false)
             } else {
-                isPenaltyMode = false
-                penaltyEndTime = 0L
-                customWarningMessage = null
-                customWarningTitle = null
+                clearPenaltyState()
+                if (!hasActiveLock) {
+                    Log.d(TAG, "Received non-penalty start with no active lock; stopping.")
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
             }
 
-            ProtectionNotificationManager.updateOverlay(this, active = true, isSession = !isPenaltyMode || sessionActive)
+            ProtectionNotificationManager.updateOverlay(
+                context = this,
+                active = true,
+                isSession = lockMode == OverlayLockMode.DETOX_SESSION,
+                isCooldown = !isPenaltyMode && lockMode == OverlayLockMode.REPEAT_BLOCK_COOLDOWN
+            )
 
             if (overlayView == null) {
                 isRunning = true
@@ -178,17 +200,35 @@ class DetoxOverlayService : Service() {
         return START_STICKY
     }
 
+    private fun clearPenaltyState() {
+        isPenaltyMode = false
+        penaltyEndTime = 0L
+        customWarningMessage = null
+        customWarningTitle = null
+        customWarningSubtitle = null
+        isWarningSubtitle = false
+    }
+
     private fun handlePenaltyFinished() {
         runCatching {
             val now = Calendar.getInstance()
             when (OverlaySessionPolicy.onPenaltyCompleted(prefs, now)) {
                 PenaltyCompletionAction.RESUME_SESSION -> {
                     Log.d(TAG, "Penalty finished during active detox session; returning to session overlay.")
-                    isPenaltyMode = false
-                    penaltyEndTime = 0L
-                    customWarningMessage = null
-                    customWarningTitle = null
-                    ProtectionNotificationManager.updateOverlay(this, active = true, isSession = true)
+                    clearPenaltyState()
+                    ProtectionNotificationManager.updateOverlay(this, active = true, isSession = true, isCooldown = false)
+                    if (overlayView == null) {
+                        showOverlay()
+                    } else {
+                        startTimer()
+                        updateQuickAppsSection()
+                    }
+                }
+
+                PenaltyCompletionAction.RESUME_COOLDOWN -> {
+                    Log.d(TAG, "Penalty finished during active cool-down; returning to cool-down overlay.")
+                    clearPenaltyState()
+                    ProtectionNotificationManager.updateOverlay(this, active = true, isSession = false, isCooldown = true)
                     if (overlayView == null) {
                         showOverlay()
                     } else {
@@ -208,6 +248,50 @@ class DetoxOverlayService : Service() {
                     DetoxServiceController.navigateToHome(this, clearTask = false)
                     stopSelf()
                 }
+            }
+        }
+    }
+
+    private fun handleCooldownFinished() {
+        runCatching {
+            prefs.reconcileCooldowns()
+            DetoxScheduler(this).cancelCooldownEndAlarm()
+            if (OverlaySessionPolicy.hasActiveDetoxSession(prefs)) {
+                Log.d(TAG, "Cool-down finished during active detox session; switching to session overlay.")
+                clearPenaltyState()
+                ProtectionNotificationManager.updateOverlay(this, active = true, isSession = true, isCooldown = false)
+                if (overlayView == null) {
+                    showOverlay()
+                } else {
+                    startTimer()
+                    updateQuickAppsSection()
+                }
+            } else {
+                Log.d(TAG, "Cool-down finished; returning home and stopping overlay.")
+                DetoxServiceController.navigateToHome(this, clearTask = false)
+                stopSelf()
+            }
+        }
+    }
+
+    private fun handleSessionEndedIntoCooldown() {
+        runCatching {
+            val nowMs = System.currentTimeMillis()
+            if (prefs.isActive) {
+                if (prefs.quickLockEndTimeMillis in 1..nowMs) {
+                    prefs.quickLockEndTimeMillis = 0L
+                }
+                prefs.isActive = false
+                DetoxEventStreamHandler.sendEvent("SESSION_ENDED")
+            }
+            Log.d(TAG, "Detox session ended while cool-down is still active; switching to cool-down overlay.")
+            clearPenaltyState()
+            ProtectionNotificationManager.updateOverlay(this, active = true, isSession = false, isCooldown = true)
+            if (overlayView == null) {
+                showOverlay()
+            } else {
+                startTimer()
+                updateQuickAppsSection()
             }
         }
     }
@@ -288,7 +372,8 @@ class DetoxOverlayService : Service() {
     private fun updateQuickAppsSection() {
         val root = overlayView ?: return
         val container = root.findViewById<View>(R.id.quick_apps_container) ?: return
-        if (isPenaltyMode) {
+        val lockMode = OverlaySessionPolicy.currentLockMode(prefs)
+        if (isPenaltyMode || lockMode == OverlayLockMode.NONE) {
             container.visibility = View.GONE
             return
         }
@@ -310,13 +395,17 @@ class DetoxOverlayService : Service() {
             if (suite.clock != null) View.VISIBLE else View.GONE
 
         root.findViewById<TextView>(R.id.quick_apps_hint)?.apply {
-            text = "Exiting an allowed app returns you to Detox."
+            text = if (lockMode == OverlayLockMode.REPEAT_BLOCK_COOLDOWN) {
+                "Exiting an allowed app returns you to Cool-Down."
+            } else {
+                "Exiting an allowed app returns you to Detox."
+            }
             setTextColor(Color.parseColor("#64748B"))
         }
     }
 
     private fun launchUtilityApp(app: ResolvedUtilityApp) {
-        if (isPenaltyMode || !OverlaySessionPolicy.hasActiveDetoxSession(prefs)) return
+        if (isPenaltyMode || !OverlaySessionPolicy.hasActiveLock(prefs)) return
 
         val canMonitorExit = DetoxAccessibilityService.instance != null || permissionManager.hasUsageStatsPermission()
         if (!canMonitorExit) {
@@ -388,8 +477,10 @@ class DetoxOverlayService : Service() {
                 if (!escapeTracker.isEscapeActive) return
 
                 val now = Calendar.getInstance()
-                if (!OverlaySessionPolicy.hasActiveDetoxSession(prefs)) {
-                    Log.d(TAG, "Detox session ended while user was in an allowed utility app.")
+                if (!OverlaySessionPolicy.hasActiveLock(prefs, now)) {
+                    Log.d(TAG, "Detox session / cool-down ended while user was in an allowed utility app.")
+                    prefs.reconcileCooldowns()
+                    DetoxScheduler(this@DetoxOverlayService).cancelCooldownEndAlarm()
                     if (prefs.isActive) {
                         if (prefs.quickLockEndTimeMillis in 1..now.timeInMillis) {
                             prefs.quickLockEndTimeMillis = 0L
@@ -481,7 +572,10 @@ class DetoxOverlayService : Service() {
     private fun restoreSessionOverlay(navigateHome: Boolean) {
         stopEscapeMonitoring(resetTracker = true)
         val now = Calendar.getInstance()
-        if (!OverlaySessionPolicy.hasActiveDetoxSession(prefs, now)) {
+        val lockMode = OverlaySessionPolicy.currentLockMode(prefs, now)
+        if (lockMode == OverlayLockMode.NONE) {
+            prefs.reconcileCooldowns()
+            DetoxScheduler(this).cancelCooldownEndAlarm()
             if (prefs.isActive) {
                 if (prefs.quickLockEndTimeMillis in 1..now.timeInMillis) {
                     prefs.quickLockEndTimeMillis = 0L
@@ -496,11 +590,13 @@ class DetoxOverlayService : Service() {
         if (navigateHome) {
             DetoxServiceController.navigateToHome(this, clearTask = false)
         }
-        isPenaltyMode = false
-        penaltyEndTime = 0L
-        customWarningTitle = null
-        customWarningMessage = null
-        ProtectionNotificationManager.updateOverlay(this, active = true, isSession = true)
+        clearPenaltyState()
+        ProtectionNotificationManager.updateOverlay(
+            context = this,
+            active = true,
+            isSession = lockMode == OverlayLockMode.DETOX_SESSION,
+            isCooldown = lockMode == OverlayLockMode.REPEAT_BLOCK_COOLDOWN
+        )
         if (overlayView == null) {
             showOverlay()
         } else {
@@ -534,11 +630,18 @@ class DetoxOverlayService : Service() {
     }
 
     private fun startTimer() {
+        val mode = when {
+            isPenaltyMode -> OverlayDisplayMode.PENALTY
+            OverlaySessionPolicy.hasActiveDetoxSession(prefs) -> OverlayDisplayMode.DETOX_SESSION
+            else -> OverlayDisplayMode.REPEAT_BLOCK_COOLDOWN
+        }
         timerController.start(
-            isPenaltyMode = isPenaltyMode,
+            mode = mode,
             penaltyEndTimeMillis = penaltyEndTime,
             customWarningTitle = customWarningTitle,
-            customWarningMessage = customWarningMessage
+            customWarningMessage = customWarningMessage,
+            customWarningSubtitle = customWarningSubtitle,
+            isWarningSubtitle = isWarningSubtitle
         )
     }
 
@@ -566,7 +669,7 @@ class DetoxOverlayService : Service() {
         } catch (t: Throwable) {
             Log.e(TAG, "onDestroy error", t)
         } finally {
-            ProtectionNotificationManager.updateOverlay(this, active = false, isSession = false)
+            ProtectionNotificationManager.updateOverlay(this, active = false, isSession = false, isCooldown = false)
             ProtectionNotificationManager.stopForegroundAndRefresh(this)
         }
         super.onDestroy()

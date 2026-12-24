@@ -29,6 +29,7 @@ object ProtectionNotificationManager {
     @Volatile var isScreenGuardActive = false
     @Volatile var isOverlayActive = false
     @Volatile var isDetoxSessionActive = false
+    @Volatile var isCooldownActive = false
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -60,6 +61,8 @@ object ProtectionNotificationManager {
         val (title, body) = synchronized(stateLock) {
             if (isDetoxSessionActive) {
                 "Siyaj • Detox Active" to "Scheduled detox lockdown is currently active."
+            } else if (isCooldownActive) {
+                "Siyaj • Cool-Down Active" to "Repeated blocks detected. Take a short breather."
             } else {
                 val activeShields = buildList {
                     if (isScreenGuardActive) add("AI Screen Guard")
@@ -90,7 +93,7 @@ object ProtectionNotificationManager {
         runCatching {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
             val hasActive = synchronized(stateLock) {
-                isWatcherActive || isScreenGuardActive || isOverlayActive || isDetoxSessionActive
+                isWatcherActive || isScreenGuardActive || isOverlayActive || isDetoxSessionActive || isCooldownActive
             }
             if (hasActive) {
                 nm.notify(NOTIFICATION_ID, buildNotification(context))
@@ -112,10 +115,11 @@ object ProtectionNotificationManager {
         if (active) refreshOrCancel(context)
     }
 
-    fun updateOverlay(context: Context, active: Boolean, isSession: Boolean) {
+    fun updateOverlay(context: Context, active: Boolean, isSession: Boolean, isCooldown: Boolean = false) {
         synchronized(stateLock) {
             isOverlayActive = active
             isDetoxSessionActive = active && isSession
+            isCooldownActive = active && isCooldown
         }
         if (active) refreshOrCancel(context)
     }
@@ -123,7 +127,7 @@ object ProtectionNotificationManager {
     fun stopForegroundAndRefresh(service: Service) {
         runCatching {
             val hasOtherActive = synchronized(stateLock) {
-                isWatcherActive || isScreenGuardActive || isOverlayActive || isDetoxSessionActive
+                isWatcherActive || isScreenGuardActive || isOverlayActive || isDetoxSessionActive || isCooldownActive
             }
             if (hasOtherActive) {
                 ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_DETACH)

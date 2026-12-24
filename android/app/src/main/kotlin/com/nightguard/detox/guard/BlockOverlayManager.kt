@@ -53,10 +53,15 @@ class BlockOverlayManager(
                     DetoxServiceController.navigateToHome(context, clearTask = false)
                 }
 
-                DetoxServiceController.startPenaltyOverlay(
+                DetoxServiceController.handleBlockEnforcement(
                     context = context,
+                    title = "Explicit Content Blocked",
                     message = message,
-                    title = "Explicit Content Blocked"
+                    onCooldownStarted = {
+                        accessibility?.let {
+                            runCatching { it.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) }
+                        }
+                    }
                 )
             } catch (t: Throwable) {
                 Log.e("BlockOverlayManager", "Failed to trigger block overlay", t)

@@ -136,7 +136,7 @@ class DetoxWatcherService : Service() {
         Log.d(TAG, "Restricted screen detected: $pkg / $cls")
         DetoxServiceController.navigateToHome(this)
         DetoxAccessibilityService.instance?.lockScreenIfSupported()
-        DetoxServiceController.startPenaltyOverlay(this)
+        DetoxServiceController.handleBlockEnforcement(this, isTamper = true)
     }
 
     override fun onDestroy() {

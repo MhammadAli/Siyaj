@@ -6,6 +6,8 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import com.nightguard.detox.DetoxOverlayService
 import com.nightguard.detox.DetoxWatcherService
+import com.nightguard.detox.data.preferences.DetoxPreferences
+import com.nightguard.detox.domain.engine.RepeatBlockCooldownEngine
 import com.nightguard.detox.platform.permission.SystemPermissionManager
 
 object DetoxServiceController {
@@ -15,6 +17,9 @@ object DetoxServiceController {
     const val EXTRA_PENALTY_MODE = "PENALTY_MODE"
     const val EXTRA_WARNING_MESSAGE = "WARNING_MESSAGE"
     const val EXTRA_WARNING_TITLE = "WARNING_TITLE"
+    const val EXTRA_WARNING_SUBTITLE = "WARNING_SUBTITLE"
+    const val EXTRA_WARNING_SUBTITLE_IS_ALERT = "WARNING_SUBTITLE_IS_ALERT"
+    const val EXTRA_COOLDOWN_MODE = "COOLDOWN_MODE"
 
     fun startSessionOverlay(context: Context) {
         try {
@@ -27,21 +32,114 @@ object DetoxServiceController {
         }
     }
 
+    fun startCooldownOverlay(context: Context) {
+        try {
+            val intent = Intent(context, DetoxOverlayService::class.java).apply {
+                putExtra(EXTRA_PENALTY_MODE, false)
+                putExtra(EXTRA_COOLDOWN_MODE, true)
+            }
+            ContextCompat.startForegroundService(context, intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start cooldown overlay service", e)
+        }
+    }
+
     fun startPenaltyOverlay(
         context: Context,
         message: String? = null,
-        title: String? = null
+        title: String? = null,
+        subtitle: String? = null,
+        isWarningSubtitle: Boolean = false
     ) {
         try {
             val intent = Intent(context, DetoxOverlayService::class.java).apply {
                 putExtra(EXTRA_PENALTY_MODE, true)
                 if (message != null) putExtra(EXTRA_WARNING_MESSAGE, message)
                 if (title != null) putExtra(EXTRA_WARNING_TITLE, title)
+                if (subtitle != null) putExtra(EXTRA_WARNING_SUBTITLE, subtitle)
+                putExtra(EXTRA_WARNING_SUBTITLE_IS_ALERT, isWarningSubtitle)
             }
             ContextCompat.startForegroundService(context, intent)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start penalty overlay service", e)
         }
+    }
+
+    fun handleBlockEnforcement(
+        context: Context,
+        title: String? = null,
+        message: String? = null,
+        isTamper: Boolean = false,
+        onCooldownStarted: (() -> Unit)? = null
+    ): RepeatBlockCooldownEngine.StrikeOutcome {
+        val prefs = DetoxPreferences(context.applicationContext)
+        val outcome = prefs.recordRepeatBlockStrike()
+        when (outcome) {
+            is RepeatBlockCooldownEngine.StrikeOutcome.CooldownTriggered -> {
+                onCooldownStarted?.invoke()
+                navigateToHome(context, clearTask = false)
+                DetoxScheduler(context).scheduleCooldownEnd(outcome.durationMs)
+                startCooldownOverlay(context)
+            }
+
+            is RepeatBlockCooldownEngine.StrikeOutcome.AlreadyInCooldown -> {
+                if (isTamper) {
+                    startPenaltyOverlay(
+                        context = context,
+                        message = message,
+                        title = title
+                    )
+                } else if (!DetoxOverlayService.isRunning || DetoxOverlayService.isEscapeActive) {
+                    navigateToHome(context, clearTask = false)
+                    startCooldownOverlay(context)
+                }
+            }
+
+            is RepeatBlockCooldownEngine.StrikeOutcome.StrikeRecorded -> {
+                if (outcome.isWarning) {
+                    val warningSub = RepeatBlockCooldownEngine.formatWarningSubtitle(
+                        strikeCount = outcome.strikeCount,
+                        nextCooldownMinutes = outcome.nextCooldownMinutes
+                    )
+                    startPenaltyOverlay(
+                        context = context,
+                        message = message,
+                        title = title,
+                        subtitle = warningSub,
+                        isWarningSubtitle = true
+                    )
+                } else {
+                    startPenaltyOverlay(
+                        context = context,
+                        message = message,
+                        title = title
+                    )
+                }
+            }
+
+            is RepeatBlockCooldownEngine.StrikeOutcome.Deduplicated -> {
+                if (outcome.strikeCount == RepeatBlockCooldownEngine.WARNING_STRIKE_COUNT) {
+                    val warningSub = RepeatBlockCooldownEngine.formatWarningSubtitle(
+                        strikeCount = outcome.strikeCount,
+                        nextCooldownMinutes = outcome.nextCooldownMinutes
+                    )
+                    startPenaltyOverlay(
+                        context = context,
+                        message = message,
+                        title = title,
+                        subtitle = warningSub,
+                        isWarningSubtitle = true
+                    )
+                } else {
+                    startPenaltyOverlay(
+                        context = context,
+                        message = message,
+                        title = title
+                    )
+                }
+            }
+        }
+        return outcome
     }
 
     fun stopOverlay(context: Context) {

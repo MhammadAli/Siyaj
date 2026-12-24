@@ -93,7 +93,8 @@ class DetoxMethodCallHandler(
 
                 "cancelDetox" -> {
                     reconcileStaleActiveState()
-                    if (prefs.isActive) {
+                    prefs.reconcileCooldowns()
+                    if (prefs.isActive || prefs.hasActiveRepeatBlockCooldown()) {
                         result.success(false)
                         return
                     }
@@ -670,7 +671,10 @@ class DetoxMethodCallHandler(
         if (activeEnd == null) {
             prefs.quickLockEndTimeMillis = 0L
             prefs.isActive = false
-            DetoxServiceController.stopOverlay(context)
+            prefs.reconcileCooldowns()
+            if (!prefs.hasActiveRepeatBlockCooldown()) {
+                DetoxServiceController.stopOverlay(context)
+            }
         }
     }
 }

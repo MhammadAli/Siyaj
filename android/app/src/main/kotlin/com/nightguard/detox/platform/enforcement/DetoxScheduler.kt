@@ -21,8 +21,10 @@ class DetoxScheduler(private val context: Context) {
         private const val TAG = "DetoxScheduler"
         const val ACTION_DETOX_START = "com.nightguard.detox.ACTION_DETOX_START"
         const val ACTION_DETOX_END = "com.nightguard.detox.ACTION_DETOX_END"
+        const val ACTION_COOLDOWN_END = "com.nightguard.detox.ACTION_COOLDOWN_END"
         private const val REQUEST_CODE_START = 100
         private const val REQUEST_CODE_END = 101
+        private const val REQUEST_CODE_COOLDOWN_END = 102
     }
 
     fun schedule(isFromAlarm: Boolean = false) {
@@ -81,6 +83,16 @@ class DetoxScheduler(private val context: Context) {
         DetoxServiceController.startSessionOverlay(context)
         DetoxEventStreamHandler.sendEvent("SESSION_STARTED")
         scheduleAlarm(endMillis, ACTION_DETOX_END, REQUEST_CODE_END)
+    }
+
+    fun scheduleCooldownEnd(remainingMillis: Long) {
+        val endMillis = System.currentTimeMillis() + remainingMillis.coerceAtLeast(1_000L)
+        scheduleAlarm(endMillis, ACTION_COOLDOWN_END, REQUEST_CODE_COOLDOWN_END)
+    }
+
+    fun cancelCooldownEndAlarm() {
+        Log.d(TAG, "Canceling cooldown end alarm")
+        alarmManager.cancel(buildPendingIntent(ACTION_COOLDOWN_END, REQUEST_CODE_COOLDOWN_END))
     }
 
     private fun scheduleAlarm(timeInMillis: Long, action: String, requestCode: Int) {

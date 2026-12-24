@@ -9,6 +9,7 @@ import com.nightguard.detox.data.preferences.DetoxPreferences
 import com.nightguard.detox.platform.bridge.DetoxEventStreamHandler
 import com.nightguard.detox.platform.enforcement.DetoxScheduler
 import com.nightguard.detox.platform.enforcement.DetoxServiceController
+import com.nightguard.detox.platform.overlay.OverlaySessionPolicy
 
 class DetoxAlarmReceiver : BroadcastReceiver() {
 
@@ -20,14 +21,14 @@ class DetoxAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = DetoxPreferences(context)
+        val action = intent.action
         val hasEnabledSchedule = prefs.isScheduled || prefs.getScheduleWindows().any { it.isEnabled }
         val hasQuickLock = prefs.quickLockEndTimeMillis > 0L
-        if (!hasEnabledSchedule && !hasQuickLock) {
+        if (action != DetoxScheduler.ACTION_COOLDOWN_END && !hasEnabledSchedule && !hasQuickLock) {
             Log.d(TAG, "Received alarm but no detox schedule or quick lock active. Ignoring.")
             return
         }
 
-        val action = intent.action
         Log.d(TAG, "onReceive: $action")
 
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -49,12 +50,37 @@ class DetoxAlarmReceiver : BroadcastReceiver() {
                         prefs.quickLockEndTimeMillis = 0L
                     }
                     prefs.isActive = false
-                    DetoxServiceController.stopOverlay(context)
                     DetoxEventStreamHandler.sendEvent("SESSION_ENDED")
+                    prefs.reconcileCooldowns()
+                    if (prefs.hasActiveRepeatBlockCooldown()) {
+                        DetoxServiceController.startCooldownOverlay(context)
+                    } else {
+                        DetoxServiceController.stopOverlay(context)
+                    }
+                }
+
+                DetoxScheduler.ACTION_COOLDOWN_END -> {
+                    Log.d(TAG, "Repeat-block cool-down alarm fired")
+                    prefs.reconcileCooldowns()
+                    when {
+                        prefs.hasActiveRepeatBlockCooldown() -> {
+                            DetoxScheduler(context).scheduleCooldownEnd(
+                                prefs.getRepeatBlockCooldownRemainingMillis()
+                            )
+                        }
+                        OverlaySessionPolicy.hasActiveDetoxSession(prefs) -> {
+                            DetoxServiceController.startSessionOverlay(context)
+                        }
+                        else -> {
+                            DetoxServiceController.stopOverlay(context)
+                        }
+                    }
                 }
             }
 
-            DetoxScheduler(context).schedule(isFromAlarm = true)
+            if (action != DetoxScheduler.ACTION_COOLDOWN_END) {
+                DetoxScheduler(context).schedule(isFromAlarm = true)
+            }
         } finally {
             if (wakeLock.isHeld) {
                 wakeLock.release()

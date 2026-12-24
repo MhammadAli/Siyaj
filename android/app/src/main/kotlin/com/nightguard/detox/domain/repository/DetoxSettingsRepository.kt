@@ -1,5 +1,6 @@
 package com.nightguard.detox.domain.repository
 
+import com.nightguard.detox.domain.engine.RepeatBlockCooldownEngine
 import com.nightguard.detox.domain.model.DetoxScheduleConfig
 import com.nightguard.detox.domain.model.DetoxScheduleWindow
 
@@ -102,6 +103,20 @@ interface DetoxSettingsRepository {
     fun saveScheduleWindows(windows: List<DetoxScheduleWindow>) {}
 
     fun recordBlockEvent(nowMs: Long = System.currentTimeMillis()) {}
+
+    fun recordRepeatBlockStrike(): RepeatBlockCooldownEngine.StrikeOutcome =
+        RepeatBlockCooldownEngine.StrikeOutcome.StrikeRecorded(
+            strikeCount = 1,
+            strikesRemaining = RepeatBlockCooldownEngine.STRIKE_THRESHOLD - 1,
+            isWarning = false,
+            nextCooldownMinutes = 5
+        )
+
+    fun getRepeatBlockCooldownRemainingMillis(): Long = 0L
+
+    fun getRepeatBlockCooldownDurationMinutes(): Int = 5
+
+    fun hasActiveRepeatBlockCooldown(): Boolean = getRepeatBlockCooldownRemainingMillis() > 0L
 
     fun startPreventUninstallDisableCooldown(): Long = 0L
 

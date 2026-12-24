@@ -3,6 +3,7 @@ package com.nightguard.detox
 import com.nightguard.detox.domain.model.DetoxScheduleConfig
 import com.nightguard.detox.domain.model.DetoxScheduleWindow
 import com.nightguard.detox.domain.repository.DetoxSettingsRepository
+import com.nightguard.detox.platform.overlay.OverlayLockMode
 import com.nightguard.detox.platform.overlay.OverlaySessionPolicy
 import com.nightguard.detox.platform.overlay.PenaltyCompletionAction
 import java.util.Calendar
@@ -16,7 +17,8 @@ class OverlaySessionPolicyTest {
     private class FakeSettingsRepository(
         override var isActive: Boolean = false,
         override var quickLockEndTimeMillis: Long = 0L,
-        private val windows: List<DetoxScheduleWindow> = emptyList()
+        private val windows: List<DetoxScheduleWindow> = emptyList(),
+        private val repeatBlockCooldownRemainingMs: Long = 0L
     ) : DetoxSettingsRepository {
         override var startHour: Int = 0
         override var startMinute: Int = 0
@@ -60,6 +62,8 @@ class OverlaySessionPolicyTest {
         }
 
         override fun getScheduleWindows(): List<DetoxScheduleWindow> = windows
+
+        override fun getRepeatBlockCooldownRemainingMillis(): Long = repeatBlockCooldownRemainingMs
     }
 
     private fun calendarAt(year: Int, month: Int, day: Int, hour: Int, minute: Int): Calendar {
@@ -186,6 +190,47 @@ class OverlaySessionPolicyTest {
         assertFalse(OverlaySessionPolicy.hasActiveDetoxSession(settings, now))
         assertEquals(
             PenaltyCompletionAction.CLOSE_AND_GO_HOME,
+            OverlaySessionPolicy.onPenaltyCompleted(settings, now)
+        )
+    }
+
+    @Test
+    fun `returns REPEAT_BLOCK_COOLDOWN and RESUME_COOLDOWN when cooldown active without detox session`() {
+        val now = calendarAt(2026, Calendar.DECEMBER, 20, 14, 30)
+        val settings = FakeSettingsRepository(
+            isActive = false,
+            repeatBlockCooldownRemainingMs = 5L * 60_000L
+        )
+
+        assertFalse(OverlaySessionPolicy.hasActiveDetoxSession(settings, now))
+        assertTrue(OverlaySessionPolicy.hasActiveRepeatBlockCooldown(settings))
+        assertTrue(OverlaySessionPolicy.hasActiveLock(settings, now))
+        assertEquals(
+            OverlayLockMode.REPEAT_BLOCK_COOLDOWN,
+            OverlaySessionPolicy.currentLockMode(settings, now)
+        )
+        assertEquals(
+            PenaltyCompletionAction.RESUME_COOLDOWN,
+            OverlaySessionPolicy.onPenaltyCompleted(settings, now)
+        )
+    }
+
+    @Test
+    fun `prioritizes DETOX_SESSION over REPEAT_BLOCK_COOLDOWN when both are active`() {
+        val now = calendarAt(2026, Calendar.DECEMBER, 20, 16, 0)
+        val settings = FakeSettingsRepository(
+            isActive = true,
+            quickLockEndTimeMillis = now.timeInMillis + 10L * 60_000L,
+            repeatBlockCooldownRemainingMs = 5L * 60_000L
+        )
+
+        assertTrue(OverlaySessionPolicy.hasActiveLock(settings, now))
+        assertEquals(
+            OverlayLockMode.DETOX_SESSION,
+            OverlaySessionPolicy.currentLockMode(settings, now)
+        )
+        assertEquals(
+            PenaltyCompletionAction.RESUME_SESSION,
             OverlaySessionPolicy.onPenaltyCompleted(settings, now)
         )
     }

@@ -26,8 +26,11 @@ class BootReceiver : BroadcastReceiver() {
         }
 
         val prefs = DetoxPreferences(context)
+        prefs.reconcileCooldowns()
         val hasEnabledSchedule = prefs.isScheduled || prefs.getScheduleWindows().any { it.isEnabled }
         val hasActiveQuickLock = prefs.quickLockEndTimeMillis > System.currentTimeMillis()
+        val hasActiveCooldown = prefs.hasActiveRepeatBlockCooldown()
+
         if (hasEnabledSchedule || hasActiveQuickLock) {
             Log.d(TAG, "Detox schedule/lock present. Rescheduling alarms after boot/update.")
             DetoxScheduler(context).schedule()
@@ -38,6 +41,14 @@ class BootReceiver : BroadcastReceiver() {
             }
         } else {
             Log.d(TAG, "Detox is not scheduled. No action needed.")
+        }
+
+        if (hasActiveCooldown) {
+            Log.d(TAG, "Repeat-block cool-down active upon boot. Rescheduling alarm.")
+            DetoxScheduler(context).scheduleCooldownEnd(prefs.getRepeatBlockCooldownRemainingMillis())
+            if (!prefs.isActive) {
+                DetoxServiceController.startCooldownOverlay(context)
+            }
         }
 
         DetoxServiceController.startWatcherIfPermitted(context)
