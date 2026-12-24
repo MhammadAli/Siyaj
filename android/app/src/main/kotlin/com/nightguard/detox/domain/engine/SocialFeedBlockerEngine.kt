@@ -521,14 +521,14 @@ object SocialFeedBlockerEngine {
             return SocialFeedBlockMatch(
                 featureKey = KEY_BLOCK_TIKTOK,
                 title = "TikTok Blocked",
-                message = "TikTok is blocked by Night Guard."
+                message = "TikTok is blocked by Siyaj."
             )
         }
         if (settings.isBlockSnapchatWebViewEnabled && isSnapchatWebViewSurface(pkg, event)) {
             return SocialFeedBlockMatch(
                 featureKey = KEY_BLOCK_SNAPCHAT_WEBVIEW,
                 title = "Snapchat Browser Blocked",
-                message = "Snapchat in-app browser is blocked by Night Guard."
+                message = "Snapchat in-app browser is blocked by Siyaj."
             )
         }
         if (settings.isBlockYtShortsEnabled &&
@@ -538,21 +538,21 @@ object SocialFeedBlockerEngine {
             return SocialFeedBlockMatch(
                 featureKey = KEY_BLOCK_YT_SHORTS,
                 title = "YouTube Shorts Blocked",
-                message = "YouTube Shorts is blocked by Night Guard."
+                message = "YouTube Shorts is blocked by Siyaj."
             )
         }
         if (settings.isBlockInstaReelsEnabled && isInstagramReelsSurface(pkg, event, source, root)) {
             return SocialFeedBlockMatch(
                 featureKey = KEY_BLOCK_INSTA_REELS,
                 title = "Instagram Reels Blocked",
-                message = "Instagram Reels is blocked by Night Guard."
+                message = "Instagram Reels is blocked by Siyaj."
             )
         }
         if (settings.isBlockInstaSearchEnabled && isInstagramSearchSurface(pkg, event, root)) {
             return SocialFeedBlockMatch(
                 featureKey = KEY_BLOCK_INSTA_SEARCH,
                 title = "Instagram Explore Blocked",
-                message = "Instagram Search & Explore is blocked by Night Guard."
+                message = "Instagram Search & Explore is blocked by Siyaj."
             )
         }
         if (settings.isBlockSnapchatStoriesEnabled &&
@@ -561,7 +561,7 @@ object SocialFeedBlockerEngine {
             return SocialFeedBlockMatch(
                 featureKey = KEY_BLOCK_SNAPCHAT_STORIES,
                 title = "Snapchat Feeds Blocked",
-                message = "Snapchat Stories & Spotlight are blocked by Night Guard."
+                message = "Snapchat Stories & Spotlight are blocked by Siyaj."
             )
         }
         return null
@@ -587,7 +587,7 @@ object SocialFeedBlockerEngine {
                 ContentMatchResult(
                     shouldBlock = true,
                     title = "TikTok Blocked",
-                    message = "TikTok is blocked by Night Guard.",
+                    message = "TikTok is blocked by Siyaj.",
                     category = "BLOCK_TIKTOK",
                     matchedTerm = "tiktok.com"
                 )
@@ -596,7 +596,7 @@ object SocialFeedBlockerEngine {
                 ContentMatchResult(
                     shouldBlock = true,
                     title = "Instagram Explore Blocked",
-                    message = "Instagram Search & Explore is blocked by Night Guard.",
+                    message = "Instagram Search & Explore is blocked by Siyaj.",
                     category = "BLOCK_INSTA_SEARCH",
                     matchedTerm = "instagram.com/explore"
                 )
@@ -605,7 +605,7 @@ object SocialFeedBlockerEngine {
                 ContentMatchResult(
                     shouldBlock = true,
                     title = "YouTube Shorts Blocked",
-                    message = "YouTube Shorts is blocked by Night Guard.",
+                    message = "YouTube Shorts is blocked by Siyaj.",
                     category = "BLOCK_YT_SHORTS",
                     matchedTerm = "youtube.com/shorts"
                 )

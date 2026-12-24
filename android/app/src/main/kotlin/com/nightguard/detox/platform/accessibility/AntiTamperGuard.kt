@@ -105,7 +105,7 @@ class AntiTamperGuard {
 
         if (packageName in AntiTamperRules.PERMISSION_CONTROLLER_PACKAGES) {
             if (mentionsNightGuard) {
-                return "Night Guard permissions cannot be revoked."
+                return "Siyaj permissions cannot be revoked."
             }
             return null
         }
@@ -122,7 +122,7 @@ class AntiTamperGuard {
             screenText.contains(it) || containsNodeText(rootNode, it)
         }
         if (isStopConfirmation || (mentionsNightGuard && isAccessibilityToggleClass && isAccessibilityContext)) {
-            return "Disabling Accessibility Service is locked by Night Guard."
+            return "Disabling Accessibility Service is locked by Siyaj."
         }
 
         val isPermissionClass = AntiTamperRules.PERMISSION_SETTINGS_CLASSES.any {
@@ -132,7 +132,7 @@ class AntiTamperGuard {
             screenText.contains(it) || containsNodeText(rootNode, it)
         }
         if (mentionsNightGuard && isPermissionClass && isPermissionContext) {
-            return "Night Guard system permissions are locked."
+            return "Siyaj system permissions are locked."
         }
 
         val clickedOrFocused = eventType == AccessibilityEvent.TYPE_VIEW_CLICKED ||
@@ -143,14 +143,14 @@ class AntiTamperGuard {
 
             // Block opening Night Guard inside Accessibility / Special App Access lists
             if (mentionsNightGuardInSource && (isAccessibilityContext || isPermissionContext)) {
-                return "Night Guard system permissions are locked."
+                return "Siyaj system permissions are locked."
             }
 
             // Block tapping permission entries inside Night Guard's App Info screen
             if (mentionsNightGuard &&
                 AntiTamperRules.PERMISSION_ENTRY_CLICK_TOKENS.any { sourceText.contains(it) }
             ) {
-                return "Night Guard system permissions are locked."
+                return "Siyaj system permissions are locked."
             }
 
             // Block tapping revoke/disable buttons on any permission screen mentioning Night Guard
@@ -158,7 +158,7 @@ class AntiTamperGuard {
                 isPermissionContext &&
                 AntiTamperRules.PERMISSION_REVOKE_BUTTON_TOKENS.any { sourceText.contains(it) }
             ) {
-                return "Night Guard system permissions are locked."
+                return "Siyaj system permissions are locked."
             }
         }
 
@@ -196,7 +196,7 @@ class AntiTamperGuard {
             val clickedOrFocused = eventType == AccessibilityEvent.TYPE_VIEW_CLICKED ||
                 eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED
             if (clickedOrFocused && (containsNightGuard(screenText) || nodeMentionsNightGuard(sourceNode))) {
-                return "Settings modification for Night Guard is locked."
+                return "Settings modification for Siyaj is locked."
             }
         }
 
@@ -208,7 +208,7 @@ class AntiTamperGuard {
             val buttonText = (sourceNode?.text?.toString() ?: screenText).lowercase(Locale.ROOT)
             val isDangerousButton = AntiTamperRules.DANGEROUS_BUTTON_TOKENS.any { buttonText.contains(it) }
             if (isDangerousButton && screenMentionsNightGuard(screenText, rootNode)) {
-                return "Tampering with Night Guard is restricted."
+                return "Tampering with Siyaj is restricted."
             }
         }
 
@@ -227,7 +227,7 @@ class AntiTamperGuard {
             (mentionsNightGuard && (screenText.contains("deactivate") || containsNodeText(rootNode, "deactivate"))) ||
             (hasActionBtnNode && mentionsNightGuard)
         ) {
-            return "Device Administrator deactivation is locked by Night Guard."
+            return "Device Administrator deactivation is locked by Siyaj."
         }
 
         val isAppDetailsClass = AntiTamperRules.APP_DETAILS_CLASSES.any {
@@ -237,13 +237,13 @@ class AntiTamperGuard {
             screenText.contains(it) || containsNodeText(rootNode, it)
         }
         if (mentionsNightGuard && isAppDetailsClass && isAppInfoContext) {
-            return "Night Guard cannot be uninstalled or stopped while Prevent Uninstall is enabled."
+            return "Siyaj cannot be uninstalled or stopped while Prevent Uninstall is enabled."
         }
 
         for (headerId in AntiTamperRules.APP_HEADER_VIEW_IDS) {
             val headerNodes = safeFindByViewId(rootNode, headerId)
             if (headerNodes.any { containsNightGuard(it.text?.toString()?.lowercase(Locale.ROOT) ?: "") }) {
-                return "Night Guard cannot be uninstalled or stopped while Prevent Uninstall is enabled."
+                return "Siyaj cannot be uninstalled or stopped while Prevent Uninstall is enabled."
             }
         }
 
@@ -251,11 +251,11 @@ class AntiTamperGuard {
             screenText.contains(it) || containsNodeText(rootNode, it)
         } || hasViewId(rootNode, "com.android.settings:id/initiate_master_clear")
         if (isFactoryReset) {
-            return "Factory reset is restricted by Night Guard."
+            return "Factory reset is restricted by Siyaj."
         }
 
         if (screenText.contains("privatespace") || containsNodeText(rootNode, "privatespace")) {
-            return "Accessing PrivateSpace is restricted by Night Guard."
+            return "Accessing PrivateSpace is restricted by Siyaj."
         }
 
         return null
@@ -275,20 +275,20 @@ class AntiTamperGuard {
                     containsNodeText(rootNode, "uninstall") ||
                     className.contains("UninstallerActivity", ignoreCase = true))
             ) {
-                return "Uninstalling Night Guard is restricted."
+                return "Uninstalling Siyaj is restricted."
             }
         }
 
         if (packageName == "com.android.vending") {
             val mentionsApp = screenMentionsNightGuard(screenText, rootNode)
             if (mentionsApp && (screenText.contains("uninstall") || containsNodeText(rootNode, "uninstall"))) {
-                return "Uninstalling Night Guard via Google Play is restricted."
+                return "Uninstalling Siyaj via Google Play is restricted."
             }
             if (hasViewId(rootNode, "com.android.vending:id/my_account") &&
                 screenText.contains("manage") &&
                 mentionsApp
             ) {
-                return "Uninstalling Night Guard via Google Play is restricted."
+                return "Uninstalling Siyaj via Google Play is restricted."
             }
         }
 
@@ -306,14 +306,14 @@ class AntiTamperGuard {
             (packageName == "com.android.systemui" &&
                 hasViewId(rootNode, "com.android.systemui:id/multi_user_switch"))
         ) {
-            return "Switching user profiles is restricted by Night Guard."
+            return "Switching user profiles is restricted by Siyaj."
         }
 
         if ((packageName == "com.sec.android.app.launcher" ||
                 packageName == "com.sec.android.app.desktoplauncher") &&
             hasViewId(rootNode, "com.sec.android.app.launcher:id/multi_select_uninstall")
         ) {
-            return "Uninstalling Night Guard is restricted."
+            return "Uninstalling Siyaj is restricted."
         }
 
         if ((packageName == "com.android.launcher3" ||
@@ -321,7 +321,7 @@ class AntiTamperGuard {
                 className.contains("DesktopSettingsActivity", ignoreCase = true)) &&
             AntiTamperRules.AOSP_LAUNCHER_REMOVE_IDS.any { hasViewId(rootNode, it) }
         ) {
-            return "Uninstalling Night Guard is restricted."
+            return "Uninstalling Siyaj is restricted."
         }
 
         if ((packageName == "com.huawei.android.launcher" ||
@@ -330,7 +330,7 @@ class AntiTamperGuard {
             (screenText.contains("uninstall") || containsNodeText(rootNode, "uninstall")) &&
             screenMentionsNightGuard(screenText, rootNode)
         ) {
-            return "Uninstalling Night Guard is restricted."
+            return "Uninstalling Siyaj is restricted."
         }
 
         return null
@@ -347,13 +347,13 @@ class AntiTamperGuard {
             if (detailNodes.isNotEmpty()) {
                 val appLabel = detailNodes[0].text?.toString()?.lowercase(Locale.ROOT) ?: ""
                 if (containsNightGuard(appLabel) || containsNightGuard(screenText)) {
-                    return "Tampering via device manager is restricted by Night Guard."
+                    return "Tampering via device manager is restricted by Siyaj."
                 }
             }
             if (className.contains("XSpaceSettingActivity", ignoreCase = true) ||
                 hasViewId(rootNode, "com.miui.securitycore:id/creteSpace")
             ) {
-                return "Tampering via Second Space is restricted by Night Guard."
+                return "Tampering via Second Space is restricted by Siyaj."
             }
         }
 
@@ -362,7 +362,7 @@ class AntiTamperGuard {
                 screenText.contains("clean") ||
                 hasViewId(rootNode, "com.samsung.android.lool:id/storage_clean_button")
             if (isCleaning && screenMentionsNightGuard(screenText, rootNode)) {
-                return "Tampering via Device Care is restricted by Night Guard."
+                return "Tampering via Device Care is restricted by Siyaj."
             }
         }
 
@@ -371,7 +371,7 @@ class AntiTamperGuard {
                 return "Bypassing restrictions via Ultra Power Saving is restricted."
             }
             if (screenMentionsNightGuard(screenText, rootNode)) {
-                return "Tampering via Huawei Optimizer is restricted by Night Guard."
+                return "Tampering via Huawei Optimizer is restricted by Siyaj."
             }
         }
 
@@ -379,22 +379,22 @@ class AntiTamperGuard {
             (screenText.contains("uninstall") || containsNodeText(rootNode, "uninstall")) &&
             screenMentionsNightGuard(screenText, rootNode)
         ) {
-            return "Uninstalling Night Guard via AppGallery is restricted."
+            return "Uninstalling Siyaj via AppGallery is restricted."
         }
 
         if (packageName == "com.coloros.systemclone") {
-            return "Tampering via System Clone is restricted by Night Guard."
+            return "Tampering via System Clone is restricted by Siyaj."
         }
 
         return null
     }
 
     private fun containsNightGuard(text: String): Boolean =
-        AntiTamperRules.NIGHT_GUARD_TOKENS.any { text.contains(it, ignoreCase = true) }
+        AntiTamperRules.APP_NAME_TOKENS.any { text.contains(it, ignoreCase = true) }
 
     private fun screenMentionsNightGuard(screenText: String, rootNode: AccessibilityNodeInfo?): Boolean {
         return containsNightGuard(screenText) ||
-            AntiTamperRules.NIGHT_GUARD_TOKENS.any { containsNodeText(rootNode, it) }
+            AntiTamperRules.APP_NAME_TOKENS.any { containsNodeText(rootNode, it) }
     }
 
     private fun nodeMentionsNightGuard(node: AccessibilityNodeInfo?, depth: Int = 0): Boolean {

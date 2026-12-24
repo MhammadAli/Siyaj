@@ -131,7 +131,7 @@ class _ScreenGuardBottomSheetState extends State<ScreenGuardBottomSheet> {
             ? status.lastStopReason
             : 'AI Screen Guard was paused in the background. Tap Start to resume.';
         final interruptedMessage = isHuaweiOrHonor
-            ? '$baseStopMessage On Huawei devices, also lock Night Guard in Recent Apps (swipe down on its card) to keep protection active.'
+            ? '$baseStopMessage On Huawei devices, also lock Siyaj in Recent Apps (swipe down on its card) to keep protection active.'
             : baseStopMessage;
 
         return SafeArea(

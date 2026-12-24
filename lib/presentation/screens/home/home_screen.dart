@@ -278,7 +278,7 @@ class _AppBarTitle extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         const Text(
-          'Night Guard',
+          'Siyaj',
           style: TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 20,

@@ -27,7 +27,7 @@ extension DetoxPermissionUiX on DetoxPermission {
     DetoxPermission.accessibility => const PermissionUiInfo(
       title: 'Accessibility Service',
       subtitle:
-          'Monitors browsers for blocked sites and protects Night Guard settings.',
+          'Monitors browsers for blocked sites and protects Siyaj settings.',
       actionLabel: 'Enable',
       icon: Icons.accessibility_new_rounded,
     ),
@@ -45,7 +45,7 @@ extension DetoxPermissionUiX on DetoxPermission {
     ),
     DetoxPermission.batteryOptimization => const PermissionUiInfo(
       title: 'Battery Optimization',
-      subtitle: 'Keeps Night Guard reliable in the background overnight.',
+      subtitle: 'Keeps Siyaj reliable in the background overnight.',
       actionLabel: 'Allow',
       icon: Icons.battery_charging_full_rounded,
     ),

@@ -13,7 +13,7 @@ internal object DomainBlocklistCatalog {
         "stackoverflow.com", "stackexchange.com",
         "android.com", "flutter.dev", "dart.dev", "kotlinlang.org",
         "microsoft.com", "apple.com", "support.google.com",
-        "nightguard.app"
+        "siyaj.app"
     )
 
     val DEFAULT_RESTRICTED_KEYWORDS = listOf(

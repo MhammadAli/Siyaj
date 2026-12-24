@@ -321,7 +321,7 @@ class DetoxOverlayService : Service() {
         val canMonitorExit = DetoxAccessibilityService.instance != null || permissionManager.hasUsageStatsPermission()
         if (!canMonitorExit) {
             overlayView?.findViewById<TextView>(R.id.quick_apps_hint)?.apply {
-                text = "Enable Accessibility or Usage Access in Night Guard to use allowed apps."
+                text = "Enable Accessibility or Usage Access in Siyaj to use allowed apps."
                 setTextColor(Color.parseColor("#FBBF24"))
             }
             return

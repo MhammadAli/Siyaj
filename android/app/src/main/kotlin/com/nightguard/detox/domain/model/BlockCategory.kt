@@ -12,25 +12,25 @@ enum class BlockCategory(
         bitFlag = 1L shl 0,
         categoryCode = "ADULT",
         blockTitle = "Adult Content Blocked",
-        blockMessageFormat = "Access to adult content (%s) is restricted by Night Guard."
+        blockMessageFormat = "Access to adult content (%s) is restricted by Siyaj."
     ),
     DRUGS(
         bitFlag = 1L shl 1,
         categoryCode = "DRUGS",
         blockTitle = "Drugs Site Blocked",
-        blockMessageFormat = "Access to drugs-related content (%s) is restricted by Night Guard."
+        blockMessageFormat = "Access to drugs-related content (%s) is restricted by Siyaj."
     ),
     GAMBLING(
         bitFlag = 1L shl 2,
         categoryCode = "GAMBLING",
         blockTitle = "Gambling Site Blocked",
-        blockMessageFormat = "Access to gambling websites (%s) is restricted by Night Guard."
+        blockMessageFormat = "Access to gambling websites (%s) is restricted by Siyaj."
     ),
     DATING(
         bitFlag = 1L shl 3,
         categoryCode = "DATING",
         blockTitle = "Dating Site Blocked",
-        blockMessageFormat = "Access to dating sites (%s) is restricted by Night Guard."
+        blockMessageFormat = "Access to dating sites (%s) is restricted by Siyaj."
     );
 
     fun formatMessage(domain: String): String =

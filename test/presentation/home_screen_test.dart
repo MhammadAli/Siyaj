@@ -204,6 +204,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('Siyaj'), findsOneWidget);
+      expect(find.text('Night Guard'), findsNothing);
       expect(find.text('Detox Active'), findsOneWidget);
       expect(find.text('Today'), findsOneWidget);
       expect(find.text('Total Blocked'), findsOneWidget);

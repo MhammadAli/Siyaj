@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/screenshots/app_icon.png" alt="Night Guard Icon" width="120" />
+  <img src="docs/screenshots/app_icon.png" alt="Siyaj Icon" width="120" />
 </p>
 
-<h1 align="center">Night Guard</h1>
+<h1 align="center">Siyaj</h1>
 
 <p align="center">
   <strong>Digital Wellbeing, Scheduled Screen Lockdown, On-Device AI Screen Guard &amp; Browser Content Protection for Android</strong>
@@ -20,7 +20,7 @@
 
 ## Overview
 
-**Night Guard** (`com.nightguard.detox`) is a Flutter + native Kotlin Android application built to eliminate late-night distractions, block explicit visual content on-device using local AI, and filter restricted websites, apps, and search queries across browsers and social media. It combines flexible scheduled & quick-focus full-screen lockdowns, a battery-aware ONNX Runtime screen detector, an Accessibility-driven URL/content inspection engine, and timeout-guarded anti-tamper protection.
+**Siyaj** (`com.nightguard.detox`) is a Flutter + native Kotlin Android application built to eliminate late-night distractions, block explicit visual content on-device using local AI, and filter restricted websites, apps, and search queries across browsers and social media. It combines flexible scheduled & quick-focus full-screen lockdowns, a battery-aware ONNX Runtime screen detector, an Accessibility-driven URL/content inspection engine, and timeout-guarded anti-tamper protection.
 
 ---
 
@@ -167,7 +167,7 @@ android/app/src/main/kotlin/com/nightguard/detox/
 
 ## Required Android Permissions
 
-Night Guard guides users through onboarding and the **Protection Setup** sheet for 5 Android permissions:
+Siyaj guides users through onboarding and the **Protection Setup** sheet for 5 Android permissions:
 
 | Permission | Purpose |
 | :--- | :--- |

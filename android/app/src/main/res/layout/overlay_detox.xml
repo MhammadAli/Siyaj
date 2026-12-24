@@ -26,7 +26,7 @@
             <ImageView
                 android:layout_width="96dp"
                 android:layout_height="96dp"
-                android:contentDescription="Night Guard Shield"
+                android:contentDescription="Siyaj Shield"
                 android:src="@drawable/ic_sentinel_shield" />
 
             <TextView
