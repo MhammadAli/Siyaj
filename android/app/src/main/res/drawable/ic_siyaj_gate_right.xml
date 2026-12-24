@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="96dp"
+    android:viewportWidth="48"
+    android:viewportHeight="96">
+
+    <!-- Right gate panel dark backing (mirror of left across x=48) -->
+    <path
+        android:fillColor="#162244"
+        android:pathData="M44,86 L44,32 C40,22 26,12 1,12 L1,86 Z" />
+
+    <!-- Outer right pillar -->
+    <path
+        android:fillColor="#818CF8"
+        android:pathData="M46,28 C46,26.3 44.7,25 43,25 L39,25 C37.3,25 36,26.3 36,28 L36,86 L46,86 Z" />
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M41,19 L45,25 L37,25 Z" />
+
+    <!-- Inner arched pickets -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M24,26 L27,20.5 L30,26 L30,84 L24,84 Z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M11,20 L14,14.5 L17,20 L17,84 L11,84 Z" />
+
+    <!-- Curved top rail rising toward center seam (x=0) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FBBF24"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M40,32 C32,20 18,13 1,13" />
+
+    <!-- Middle and bottom cross-rails -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#818CF8"
+        android:strokeWidth="3.5"
+        android:pathData="M0,52 L42,52" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#818CF8"
+        android:strokeWidth="3.5"
+        android:pathData="M0,78 L42,78" />
+
+    <!-- Center seam vertical frame -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FBBF24"
+        android:strokeWidth="2.8"
+        android:pathData="M1.4,12 L1.4,86" />
+</vector>

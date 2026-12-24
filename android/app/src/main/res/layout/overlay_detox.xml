@@ -23,11 +23,83 @@
             android:paddingEnd="28dp"
             android:paddingBottom="32dp">
 
-            <ImageView
-                android:layout_width="96dp"
-                android:layout_height="96dp"
-                android:contentDescription="Siyaj Shield"
-                android:src="@drawable/ic_sentinel_shield" />
+            <FrameLayout
+                android:layout_width="124dp"
+                android:layout_height="124dp"
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <FrameLayout
+                    android:id="@+id/overlay_fence_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
+
+                    <View
+                        android:id="@+id/overlay_breath_halo"
+                        android:layout_width="112dp"
+                        android:layout_height="112dp"
+                        android:layout_gravity="center"
+                        android:alpha="0.26"
+                        android:background="@drawable/overlay_breath_halo" />
+
+                    <ImageView
+                        android:id="@+id/overlay_fence_emblem"
+                        android:layout_width="96dp"
+                        android:layout_height="96dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Siyaj Fence"
+                        android:src="@drawable/ic_siyaj_fence" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/overlay_gate_slam_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:visibility="gone">
+
+                    <View
+                        android:id="@+id/overlay_gate_impact_ring"
+                        android:layout_width="96dp"
+                        android:layout_height="96dp"
+                        android:layout_gravity="center"
+                        android:alpha="0"
+                        android:background="@drawable/overlay_gate_impact_ring" />
+
+                    <LinearLayout
+                        android:layout_width="96dp"
+                        android:layout_height="96dp"
+                        android:layout_gravity="center"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/overlay_gate_left"
+                            android:layout_width="48dp"
+                            android:layout_height="96dp"
+                            android:contentDescription="Siyaj Left Gate"
+                            android:src="@drawable/ic_siyaj_gate_left" />
+
+                        <ImageView
+                            android:id="@+id/overlay_gate_right"
+                            android:layout_width="48dp"
+                            android:layout_height="96dp"
+                            android:contentDescription="Siyaj Right Gate"
+                            android:src="@drawable/ic_siyaj_gate_right" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:id="@+id/overlay_gate_lock"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_gravity="center"
+                        android:alpha="0"
+                        android:contentDescription="Blocked Lock"
+                        android:src="@drawable/ic_siyaj_gate_lock" />
+                </FrameLayout>
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/title_text"

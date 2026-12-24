@@ -6,6 +6,12 @@ package com.nightguard.detox.platform.overlay
  */
 object OverlayGroundingCoach {
 
+    enum class BreathPhase {
+        INHALE,
+        HOLD,
+        EXHALE
+    }
+
     const val BREATH_CYCLE_SECONDS = 14
     const val PROMPT_ROTATION_SECONDS = 20
 
@@ -21,22 +27,23 @@ object OverlayGroundingCoach {
     data class GroundingFrame(
         val breathingCue: String,
         val prompt: String,
-        val isInhale: Boolean
+        val phase: BreathPhase,
+        val isInhale: Boolean = phase == BreathPhase.INHALE
     )
 
     fun frameForElapsedSeconds(elapsedSeconds: Long): GroundingFrame {
         val safeSeconds = elapsedSeconds.coerceAtLeast(0L)
         val cycleSec = (safeSeconds % BREATH_CYCLE_SECONDS).toInt()
-        val (cue, isInhale) = when (cycleSec) {
-            in 0..3 -> "Breathe in • ${4 - cycleSec}s" to true
-            in 4..7 -> "Hold gently • ${8 - cycleSec}s" to false
-            else -> "Breathe out • ${14 - cycleSec}s" to false
+        val (cue, phase) = when (cycleSec) {
+            in 0..3 -> "Breathe in • ${4 - cycleSec}s" to BreathPhase.INHALE
+            in 4..7 -> "Hold gently • ${8 - cycleSec}s" to BreathPhase.HOLD
+            else -> "Breathe out • ${14 - cycleSec}s" to BreathPhase.EXHALE
         }
         val promptIndex = ((safeSeconds / PROMPT_ROTATION_SECONDS) % PROMPTS.size).toInt()
         return GroundingFrame(
             breathingCue = cue,
             prompt = PROMPTS[promptIndex],
-            isInhale = isInhale
+            phase = phase
         )
     }
 }

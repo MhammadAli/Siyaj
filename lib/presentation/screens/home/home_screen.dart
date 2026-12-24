@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/theme/night_guard_colors.dart';
 import '../../../core/widgets/info_banner.dart';
+import '../../../core/widgets/siyaj_fence_icon.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../../../domain/entities/content_category.dart';
@@ -566,12 +567,16 @@ class _AppBarTitle extends StatelessWidget {
                   : NightGuardColors.gold.withValues(alpha: 0.35),
             ),
           ),
-          child: Icon(
-            isActive ? Icons.lock_rounded : Icons.nightlight_round,
-            size: 19,
-            color: isActive
-                ? NightGuardColors.textPrimary
-                : NightGuardColors.gold,
+          child: Center(
+            child: SiyajFenceIcon(
+              size: 22,
+              color: isActive
+                  ? NightGuardColors.textPrimary
+                  : NightGuardColors.gold,
+              accentColor: NightGuardColors.gold,
+              showMoon: false,
+              showLock: isActive,
+            ),
           ),
         ),
         const SizedBox(width: 12),

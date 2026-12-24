@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="38dp"
+    android:height="38dp"
+    android:viewportWidth="38"
+    android:viewportHeight="38">
+
+    <!-- Crest circle -->
+    <path
+        android:fillColor="#0F1830"
+        android:strokeColor="#FBBF24"
+        android:strokeWidth="2.2"
+        android:pathData="M19,2 A17,17 0 1,1 18.99,2 Z" />
+
+    <!-- Padlock shackle -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FBBF24"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M14,17 L14,13.5 C14,10.7 16.2,8.5 19,8.5 C21.8,8.5 24,10.7 24,13.5 L24,17" />
+
+    <!-- Padlock body -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M12.5,17 L25.5,17 C26.6,17 27.5,17.9 27.5,19 L27.5,26.5 C27.5,27.6 26.6,28.5 25.5,28.5 L12.5,28.5 C11.4,28.5 10.5,27.6 10.5,26.5 L10.5,19 C10.5,17.9 11.4,17 12.5,17 Z" />
+
+    <!-- Keyhole -->
+    <path
+        android:fillColor="#0F1830"
+        android:pathData="M19,20.5 A1.6,1.6 0 1,1 18.99,20.5 Z" />
+    <path
+        android:fillColor="#0F1830"
+        android:pathData="M18.1,22 L19.9,22 L20.2,25.6 L17.8,25.6 Z" />
+</vector>

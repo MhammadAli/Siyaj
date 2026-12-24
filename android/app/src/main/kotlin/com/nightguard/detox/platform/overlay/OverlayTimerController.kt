@@ -1,8 +1,10 @@
 package com.nightguard.detox.platform.overlay
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.view.View
 import android.widget.TextView
 import com.nightguard.detox.R
@@ -25,6 +27,8 @@ class OverlayTimerController(
 ) {
 
     private val handler = Handler(Looper.getMainLooper())
+    private val visualAnimator = OverlayVisualAnimator()
+    private var powerManager: PowerManager? = null
     private var timerRunnable: Runnable? = null
 
     private var titleText: TextView? = null
@@ -43,6 +47,8 @@ class OverlayTimerController(
         groundingCard = rootView.findViewById(R.id.grounding_card)
         breathingPhaseText = rootView.findViewById(R.id.breathing_phase_text)
         groundingPromptText = rootView.findViewById(R.id.grounding_prompt_text)
+        powerManager = rootView.context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        visualAnimator.bindView(rootView)
     }
 
     fun start(
@@ -66,6 +72,7 @@ class OverlayTimerController(
                     Color.parseColor(if (isWarningSubtitle) "#FBBF24" else "#94A3B8")
                 )
                 groundingCard?.visibility = View.GONE
+                visualAnimator.showPenaltyGateSlam(isStrikeWarning = isWarningSubtitle)
             }
 
             OverlayDisplayMode.DETOX_SESSION -> {
@@ -87,6 +94,7 @@ class OverlayTimerController(
                 subtitleText?.text = "Device is locked down. Rest well."
                 subtitleText?.setTextColor(Color.parseColor("#94A3B8"))
                 groundingCard?.visibility = View.VISIBLE
+                visualAnimator.showBreathingFence()
             }
 
             OverlayDisplayMode.REPEAT_BLOCK_COOLDOWN -> {
@@ -102,6 +110,7 @@ class OverlayTimerController(
                 subtitleText?.text = "Repeated blocks detected. Take a short breather and reset."
                 subtitleText?.setTextColor(Color.parseColor("#94A3B8"))
                 groundingCard?.visibility = View.VISIBLE
+                visualAnimator.showBreathingFence()
             }
         }
 
@@ -116,6 +125,10 @@ class OverlayTimerController(
                         Color.parseColor(if (frame.isInhale) "#818CF8" else "#94A3B8")
                     )
                     groundingPromptText?.text = frame.prompt
+                    visualAnimator.onBreathingTick(
+                        phase = frame.phase,
+                        isScreenInteractive = powerManager?.isInteractive != false
+                    )
                 }
                 when (mode) {
                     OverlayDisplayMode.PENALTY -> {
@@ -164,5 +177,6 @@ class OverlayTimerController(
     fun stop() {
         timerRunnable?.let { handler.removeCallbacks(it) }
         timerRunnable = null
+        visualAnimator.stop()
     }
 }

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+
+    <!-- Circular Midnight Navy Medallion -->
+    <path
+        android:fillColor="#162244"
+        android:strokeColor="#5B5FEF"
+        android:strokeWidth="2.5"
+        android:pathData="M48,4 A44,44 0 1,1 47.99,4 Z" />
+
+    <!-- Subtle inner arch glow ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#33818CF8"
+        android:strokeWidth="1.2"
+        android:pathData="M48,10 A38,38 0 1,1 47.99,10 Z" />
+
+    <!-- Golden crescent moon nestled above the center arch -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M49.8,14.5 C45.2,15.1 41.8,18.9 41.8,23.5 C41.8,28.5 45.9,32.5 50.9,32.5 C53.4,32.5 55.6,31.5 57.3,29.8 C55.0,30.2 52.5,29.4 50.7,27.6 C48.2,25.1 48.0,21.0 50.2,18.2 C51.0,17.2 52.0,16.4 53.2,15.9 C52.2,15.0 51.0,14.4 49.8,14.5 Z" />
+
+    <!-- Upper & lower horizontal connecting rails -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#818CF8"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M21,54 L75,54" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#818CF8"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M21,69 L75,69" />
+
+    <!-- Post 1 (far left, shortest) -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M24,49 L27,44 L30,49 L30,74 C30,75.1 29.1,76 28,76 L26,76 C24.9,76 24,75.1 24,74 Z" />
+
+    <!-- Post 2 (inner left) -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M34.5,43 L37.5,37.5 L40.5,43 L40.5,75 C40.5,76.1 39.6,77 38.5,77 L36.5,77 C35.4,77 34.5,76.1 34.5,75 Z" />
+
+    <!-- Post 3 (center, tallest with gold finial accent) -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M44.5,39 L48,32.5 L51.5,39 L51.5,76 C51.5,77.1 50.6,78 49.5,78 L46.5,78 C45.4,78 44.5,77.1 44.5,76 Z" />
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M48,32.5 L51.5,39 L44.5,39 Z" />
+
+    <!-- Post 4 (inner right) -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M55.5,43 L58.5,37.5 L61.5,43 L61.5,75 C61.5,76.1 60.6,77 59.5,77 L57.5,77 C56.4,77 55.5,76.1 55.5,75 Z" />
+
+    <!-- Post 5 (far right, shortest) -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M66,49 L69,44 L72,49 L72,74 C72,75.1 71.1,76 70,76 L68,76 C66.9,76 66,75.1 66,74 Z" />
+
+    <!-- Subtle gold top arch highlight across rails -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FBBF24"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M24,54 L72,54" />
+</vector>

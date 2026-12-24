@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_guard2/core/theme/night_guard_theme.dart';
+import 'package:night_guard2/core/widgets/siyaj_fence_icon.dart';
 import 'package:night_guard2/domain/entities/block_insights.dart';
 import 'package:night_guard2/domain/entities/content_category.dart';
 import 'package:night_guard2/domain/entities/day_time.dart';
@@ -281,6 +282,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Siyaj'), findsOneWidget);
+      expect(find.byType(SiyajFenceIcon), findsNWidgets(2));
       expect(find.text('Detox Active'), findsOneWidget);
       expect(find.text('Clean Streak'), findsOneWidget);
       expect(find.text('6d'), findsOneWidget);

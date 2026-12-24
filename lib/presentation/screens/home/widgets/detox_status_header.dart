@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/night_guard_colors.dart';
+import '../../../../core/widgets/siyaj_fence_icon.dart';
 
 /// Shield emblem, protection status, and tappable Clean Streak + block insights header.
 class DetoxStatusHeader extends StatelessWidget {
@@ -57,22 +58,16 @@ class DetoxStatusHeader extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(
-            isActive ? Icons.shield_rounded : Icons.shield_outlined,
-            size: 48,
-            color: accent,
-          ),
-          Icon(
-            isActive ? Icons.lock_rounded : Icons.nightlight_round,
-            size: 20,
-            color: isActive
-                ? NightGuardColors.textPrimary
-                : NightGuardColors.gold,
-          ),
-        ],
+      child: Center(
+        child: SiyajFenceIcon(
+          size: 50,
+          color: accent,
+          accentColor: isActive
+              ? NightGuardColors.textPrimary
+              : NightGuardColors.gold,
+          showMoon: !isActive,
+          showLock: isActive,
+        ),
       ),
     );
 
