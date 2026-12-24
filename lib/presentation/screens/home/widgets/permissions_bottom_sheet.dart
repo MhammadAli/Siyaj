@@ -5,7 +5,8 @@ import '../../../../core/widgets/status_pill.dart';
 import '../../../../domain/entities/detox_permission.dart';
 import '../../../cubit/detox_cubit.dart';
 import '../../../cubit/detox_state.dart';
-import '../../onboarding/onboarding_screen.dart';
+import '../../../cubit/screen_guard_cubit.dart';
+import 'background_reliability_sheet.dart';
 import 'permission_tile.dart';
 
 /// Interactive modal sheet guiding the user through required Android permissions.
@@ -98,25 +99,44 @@ class PermissionsBottomSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => const OnboardingScreen(),
+                Builder(
+                  builder: (ctx) {
+                    ScreenGuardCubit? guardCubit;
+                    try {
+                      guardCubit = BlocProvider.of<ScreenGuardCubit>(
+                        ctx,
+                        listen: false,
+                      );
+                    } catch (_) {
+                      guardCubit = null;
+                    }
+                    final oemName =
+                        guardCubit?.state.status.oemManufacturer ?? 'Android';
+                    return OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        BackgroundReliabilitySheet.show(
+                          context,
+                          oemManufacturer: oemName,
+                          onOpenBatterySettings:
+                              guardCubit?.openOemBatterySettings,
+                        );
+                      },
+                      icon: const Icon(Icons.battery_saver_rounded, size: 18),
+                      label: Text(
+                        guardCubit != null
+                            ? 'Keep Siyaj Running ($oemName)'
+                            : 'Keep Siyaj Running',
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: NightGuardColors.gold,
+                        side: BorderSide(
+                          color: NightGuardColors.gold.withValues(alpha: 0.45),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
                       ),
                     );
                   },
-                  icon: const Icon(Icons.checklist_rounded, size: 18),
-                  label: const Text('Guided Device Setup'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: NightGuardColors.gold,
-                    side: BorderSide(
-                      color: NightGuardColors.gold.withValues(alpha: 0.45),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                  ),
                 ),
               ],
             ),

@@ -1,3 +1,4 @@
+import '../../domain/entities/block_insights.dart';
 import '../../domain/entities/content_category.dart';
 import '../../domain/entities/custom_lists_config.dart';
 import '../../domain/entities/day_time.dart';
@@ -46,6 +47,8 @@ class DetoxStatusModel {
   final bool isOnboardingCompleted;
   final int todayBlocksCount;
   final int totalBlocksCount;
+  final int cleanStreakDays;
+  final BlockInsights insights;
   final CustomListsConfig customLists;
 
   const DetoxStatusModel({
@@ -86,6 +89,8 @@ class DetoxStatusModel {
     this.isOnboardingCompleted = true,
     this.todayBlocksCount = 0,
     this.totalBlocksCount = 0,
+    this.cleanStreakDays = 0,
+    this.insights = const BlockInsights.empty(),
     this.customLists = const CustomListsConfig.empty(),
   });
 
@@ -189,6 +194,8 @@ class DetoxStatusModel {
       isOnboardingCompleted: map['isOnboardingCompleted'] as bool? ?? true,
       todayBlocksCount: (map['todayBlocksCount'] as num?)?.toInt() ?? 0,
       totalBlocksCount: (map['totalBlocksCount'] as num?)?.toInt() ?? 0,
+      cleanStreakDays: (map['cleanStreakDays'] as num?)?.toInt() ?? 0,
+      insights: BlockInsights.fromMap(map['insights7d']),
       customLists: CustomListsConfig(
         blockedApps: _stringList(map['userBlockedApps']),
         whitelistedApps: _stringList(map['userWhitelistedApps']),
@@ -310,6 +317,8 @@ class DetoxStatusModel {
       isOnboardingCompleted: isOnboardingCompleted,
       todayBlocksCount: todayBlocksCount,
       totalBlocksCount: totalBlocksCount,
+      cleanStreakDays: cleanStreakDays,
+      insights: insights,
       customLists: customLists,
     );
   }

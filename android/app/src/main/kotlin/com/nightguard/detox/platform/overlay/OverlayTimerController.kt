@@ -31,12 +31,18 @@ class OverlayTimerController(
     private var countdownText: TextView? = null
     private var endsAtText: TextView? = null
     private var subtitleText: TextView? = null
+    private var groundingCard: View? = null
+    private var breathingPhaseText: TextView? = null
+    private var groundingPromptText: TextView? = null
 
     fun bindView(rootView: View) {
         titleText = rootView.findViewById(R.id.title_text)
         countdownText = rootView.findViewById(R.id.countdown_text)
         endsAtText = rootView.findViewById(R.id.ends_at_text)
         subtitleText = rootView.findViewById(R.id.subtitle_text)
+        groundingCard = rootView.findViewById(R.id.grounding_card)
+        breathingPhaseText = rootView.findViewById(R.id.breathing_phase_text)
+        groundingPromptText = rootView.findViewById(R.id.grounding_prompt_text)
     }
 
     fun start(
@@ -59,6 +65,7 @@ class OverlayTimerController(
                 subtitleText?.setTextColor(
                     Color.parseColor(if (isWarningSubtitle) "#FBBF24" else "#94A3B8")
                 )
+                groundingCard?.visibility = View.GONE
             }
 
             OverlayDisplayMode.DETOX_SESSION -> {
@@ -79,6 +86,7 @@ class OverlayTimerController(
                 endsAtText?.setTextColor(Color.parseColor("#E2E8F0"))
                 subtitleText?.text = "Device is locked down. Rest well."
                 subtitleText?.setTextColor(Color.parseColor("#94A3B8"))
+                groundingCard?.visibility = View.VISIBLE
             }
 
             OverlayDisplayMode.REPEAT_BLOCK_COOLDOWN -> {
@@ -93,12 +101,22 @@ class OverlayTimerController(
                 endsAtText?.setTextColor(Color.parseColor("#E2E8F0"))
                 subtitleText?.text = "Repeated blocks detected. Take a short breather and reset."
                 subtitleText?.setTextColor(Color.parseColor("#94A3B8"))
+                groundingCard?.visibility = View.VISIBLE
             }
         }
 
+        var elapsedTicks = 0L
         val runnable = object : Runnable {
             override fun run() {
                 val now = Calendar.getInstance()
+                if (mode != OverlayDisplayMode.PENALTY) {
+                    val frame = OverlayGroundingCoach.frameForElapsedSeconds(elapsedTicks++)
+                    breathingPhaseText?.text = frame.breathingCue
+                    breathingPhaseText?.setTextColor(
+                        Color.parseColor(if (frame.isInhale) "#818CF8" else "#94A3B8")
+                    )
+                    groundingPromptText?.text = frame.prompt
+                }
                 when (mode) {
                     OverlayDisplayMode.PENALTY -> {
                         val diffMillis = penaltyEndTimeMillis - now.timeInMillis

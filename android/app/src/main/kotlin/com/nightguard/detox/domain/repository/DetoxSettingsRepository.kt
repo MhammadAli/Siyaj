@@ -1,5 +1,6 @@
 package com.nightguard.detox.domain.repository
 
+import com.nightguard.detox.domain.engine.BlockInsightsTracker
 import com.nightguard.detox.domain.engine.RepeatBlockCooldownEngine
 import com.nightguard.detox.domain.model.DetoxScheduleConfig
 import com.nightguard.detox.domain.model.DetoxScheduleWindow
@@ -102,7 +103,17 @@ interface DetoxSettingsRepository {
 
     fun saveScheduleWindows(windows: List<DetoxScheduleWindow>) {}
 
-    fun recordBlockEvent(nowMs: Long = System.currentTimeMillis()) {}
+    fun recordBlockEvent(
+        nowMs: Long = System.currentTimeMillis(),
+        source: String = BlockInsightsTracker.SOURCE_CONTENT
+    ) {}
+
+    val cleanStreakDays: Int
+        get() = 0
+
+    fun getInsights7dSnapshot(
+        nowMs: Long = System.currentTimeMillis()
+    ): BlockInsightsTracker.InsightsSnapshot = BlockInsightsTracker.buildSnapshot(emptyMap(), nowMs)
 
     fun recordRepeatBlockStrike(): RepeatBlockCooldownEngine.StrikeOutcome =
         RepeatBlockCooldownEngine.StrikeOutcome.StrikeRecorded(

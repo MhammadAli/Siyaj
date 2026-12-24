@@ -53,6 +53,32 @@ class NightGuardTheme {
         ),
       ),
       dividerColor: NightGuardColors.border,
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: NightGuardColors.surface,
+        indicatorColor: NightGuardColors.indigo.withValues(alpha: 0.22),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        height: 68,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected
+                ? NightGuardColors.textPrimary
+                : NightGuardColors.textMuted,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final isSelected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: isSelected
+                ? NightGuardColors.indigoSoft
+                : NightGuardColors.textMuted,
+            size: 23,
+          );
+        }),
+      ),
       timePickerTheme: TimePickerThemeData(
         backgroundColor: NightGuardColors.surface,
         dialBackgroundColor: NightGuardColors.surfaceElevated,

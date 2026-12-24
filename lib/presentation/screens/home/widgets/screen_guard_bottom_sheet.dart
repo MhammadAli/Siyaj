@@ -10,6 +10,7 @@ import '../../../../domain/entities/detox_permission.dart';
 import '../../../cubit/detox_cubit.dart';
 import '../../../cubit/screen_guard_cubit.dart';
 import '../../../cubit/screen_guard_state.dart';
+import 'background_reliability_sheet.dart';
 import 'permissions_bottom_sheet.dart';
 
 /// Modal sheet for controlling the on-device AI Screen Guard, strict mode, and battery settings.
@@ -204,6 +205,27 @@ class _ScreenGuardBottomSheetState extends State<ScreenGuardBottomSheet> {
                     message: interruptedMessage,
                     accentColor: NightGuardColors.amber,
                     isAlert: true,
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () => BackgroundReliabilitySheet.show(
+                        context,
+                        oemManufacturer: status.oemManufacturer,
+                        onOpenBatterySettings: cubit.openOemBatterySettings,
+                      ),
+                      icon: const Icon(Icons.help_outline_rounded, size: 16),
+                      label: const Text('View visual background guide'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: NightGuardColors.amber,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
                   ),
                 ],
                 if (state.errorMessage != null) ...[

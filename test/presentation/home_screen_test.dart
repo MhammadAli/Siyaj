@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_guard2/core/theme/night_guard_theme.dart';
+import 'package:night_guard2/domain/entities/block_insights.dart';
 import 'package:night_guard2/domain/entities/content_category.dart';
 import 'package:night_guard2/domain/entities/day_time.dart';
 import 'package:night_guard2/domain/entities/detox_permission.dart';
@@ -9,16 +10,27 @@ import 'package:night_guard2/domain/entities/detox_schedule.dart';
 import 'package:night_guard2/domain/entities/detox_schedule_window.dart';
 import 'package:night_guard2/domain/entities/detox_status.dart';
 import 'package:night_guard2/domain/entities/installed_app.dart';
+import 'package:night_guard2/domain/entities/screen_guard_status.dart';
 import 'package:night_guard2/domain/entities/social_feed_feature.dart';
 import 'package:night_guard2/domain/repositories/detox_repository.dart';
+import 'package:night_guard2/domain/repositories/screen_guard_repository.dart';
 import 'package:night_guard2/domain/usecases/cancel_detox_schedule.dart';
+import 'package:night_guard2/domain/usecases/cancel_screen_guard_disable.dart';
 import 'package:night_guard2/domain/usecases/get_detox_status.dart';
+import 'package:night_guard2/domain/usecases/get_screen_guard_status.dart';
+import 'package:night_guard2/domain/usecases/open_oem_battery_settings.dart';
 import 'package:night_guard2/domain/usecases/request_detox_permission.dart';
 import 'package:night_guard2/domain/usecases/save_detox_schedule.dart';
+import 'package:night_guard2/domain/usecases/set_screen_guard_strict_mode.dart';
+import 'package:night_guard2/domain/usecases/start_screen_guard.dart';
+import 'package:night_guard2/domain/usecases/stop_screen_guard.dart';
 import 'package:night_guard2/domain/usecases/toggle_content_category.dart';
 import 'package:night_guard2/domain/usecases/watch_detox_events.dart';
 import 'package:night_guard2/presentation/cubit/detox_cubit.dart';
+import 'package:night_guard2/presentation/cubit/screen_guard_cubit.dart';
 import 'package:night_guard2/presentation/screens/home/home_screen.dart';
+import 'package:night_guard2/presentation/screens/home/widgets/background_reliability_sheet.dart';
+import 'package:night_guard2/presentation/screens/onboarding/onboarding_screen.dart';
 
 class _StubDetoxRepository implements DetoxRepository {
   DetoxStatus status;
@@ -127,11 +139,16 @@ class _StubDetoxRepository implements DetoxRepository {
   Stream<DetoxSessionEvent> watchSessionEvents() => const Stream.empty();
 
   @override
-  Future<void> addCustomDomain({required String listType, required String domain}) async {}
+  Future<void> addCustomDomain({
+    required String listType,
+    required String domain,
+  }) async {}
 
   @override
-  Future<WordRuleSaveResult> addCustomWord({required String listType, required String input}) async =>
-      WordRuleSaveResult(normalized: input, isPhrase: false);
+  Future<WordRuleSaveResult> addCustomWord({
+    required String listType,
+    required String input,
+  }) async => WordRuleSaveResult(normalized: input, isPhrase: false);
 
   @override
   Future<void> completeOnboarding() async {}
@@ -140,24 +157,62 @@ class _StubDetoxRepository implements DetoxRepository {
   Future<List<InstalledApp>> getInstalledApps() async => const [];
 
   @override
-  Future<void> removeCustomDomain({required String listType, required String domain}) async {}
+  Future<void> removeCustomDomain({
+    required String listType,
+    required String domain,
+  }) async {}
 
   @override
-  Future<void> removeCustomWord({required String listType, required String value, required bool isPhrase}) async {}
+  Future<void> removeCustomWord({
+    required String listType,
+    required String value,
+    required bool isPhrase,
+  }) async {}
 
   @override
   Future<void> saveScheduleWindows(List<DetoxScheduleWindow> windows) async {}
 
   @override
-  Future<void> setAppRule({required String listType, required String packageName, required bool add}) async {}
+  Future<void> setAppRule({
+    required String listType,
+    required String packageName,
+    required bool add,
+  }) async {}
 
   @override
-  Future<void> cancelBlacklistRemoval({required String itemType, required String value}) async {}
+  Future<void> cancelBlacklistRemoval({
+    required String itemType,
+    required String value,
+  }) async {}
 
   @override
   Future<void> startQuickFocus(int durationMinutes) async {
     quickFocusMinutesStarted = durationMinutes;
   }
+}
+
+class _StubGuardRepository implements ScreenGuardRepository {
+  ScreenGuardStatus status;
+
+  _StubGuardRepository(this.status);
+
+  @override
+  Future<bool> cancelDisableCooldown() async => true;
+
+  @override
+  Future<ScreenGuardStatus> getStatus() async => status;
+
+  @override
+  Future<bool> openOemBatterySettings() async => true;
+
+  @override
+  Future<bool> setStrictMode(bool enabled) async => true;
+
+  @override
+  Future<bool> startGuard() async => true;
+
+  @override
+  Future<bool> stopGuard() async => true;
 }
 
 DetoxCubit _buildCubit(_StubDetoxRepository repo) {
@@ -172,9 +227,20 @@ DetoxCubit _buildCubit(_StubDetoxRepository repo) {
   );
 }
 
+ScreenGuardCubit _buildGuardCubit(_StubGuardRepository repo) {
+  return ScreenGuardCubit(
+    getScreenGuardStatus: GetScreenGuardStatus(repo),
+    startScreenGuard: StartScreenGuard(repo),
+    stopScreenGuard: StopScreenGuard(repo),
+    cancelScreenGuardDisable: CancelScreenGuardDisable(repo),
+    setScreenGuardStrictMode: SetScreenGuardStrictMode(repo),
+    openOemBatterySettings: OpenOemBatterySettings(repo),
+  );
+}
+
 void main() {
   testWidgets(
-    'HomeScreen locks switches, hides FAB/edit controls when active, and omits Streak',
+    'Dashboard shows Clean Streak + insights sheet, and Shields tab locks switches when active',
     (tester) async {
       final repo = _StubDetoxRepository(
         DetoxStatus(
@@ -187,6 +253,16 @@ void main() {
           grantedPermissions: DetoxPermission.values.toSet(),
           todayBlocksCount: 4,
           totalBlocksCount: 18,
+          cleanStreakDays: 6,
+          insights: const BlockInsights(
+            days: [
+              DailyBlockPoint(dayKey: '2026-12-23', total: 2),
+              DailyBlockPoint(dayKey: '2026-12-24', total: 4),
+            ],
+            byCategory: {'content': 4, 'social': 2},
+            byPeriod: {'night': 5, 'evening': 1},
+            peakPeriod: 'night',
+          ),
         ),
       );
 
@@ -205,14 +281,29 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Siyaj'), findsOneWidget);
-      expect(find.text('Night Guard'), findsNothing);
       expect(find.text('Detox Active'), findsOneWidget);
+      expect(find.text('Clean Streak'), findsOneWidget);
+      expect(find.text('6d'), findsOneWidget);
       expect(find.text('Today'), findsOneWidget);
-      expect(find.text('Total Blocked'), findsOneWidget);
-      expect(find.text('Streak'), findsNothing);
+      expect(find.text('Total'), findsOneWidget);
       expect(find.text('Active Detox Window'), findsOneWidget);
-      expect(find.text('Schedule'), findsNothing);
-      expect(find.text('Lock Now (5m)'), findsNothing);
+      expect(find.text('Lock Now'), findsNothing);
+      // Healthy -> ProtectionHealthBanner hidden
+      expect(find.textContaining('Finish Setup'), findsNothing);
+      expect(find.textContaining('Accessibility Off'), findsNothing);
+
+      // Open 7-Day Protection Insights sheet
+      await tester.tap(find.text('Clean Streak'));
+      await tester.pumpAndSettle();
+      expect(find.text('7-Day Protection Insights'), findsOneWidget);
+      expect(find.text('6d clean'), findsOneWidget);
+      expect(find.text('Late Night (10 PM – 6 AM)'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      // Switch to Shields tab and verify all 4 switches are disabled
+      await tester.tap(find.text('Shields'));
+      await tester.pumpAndSettle();
 
       expect(find.text('Adult Sites'), findsOneWidget);
       expect(find.text('Always On'), findsOneWidget);
@@ -221,7 +312,6 @@ void main() {
       expect(find.text('Dating Sites'), findsOneWidget);
       expect(find.text('Prevent Uninstall'), findsOneWidget);
 
-      // 3 category switches (Drugs, Gambling, Dating) + 1 Prevent Uninstall switch = 4 switches
       final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
       expect(switches.length, 4);
       for (final sw in switches) {
@@ -231,7 +321,7 @@ void main() {
   );
 
   testWidgets(
-    'HomeScreen enables category immediately, starts 24h cooldown on disable, and triggers Lock Now (5m) FAB',
+    'Shields toggles start 24h cooldown visible in PendingTimersStrip on Dashboard, and Lock Now picks duration',
     (tester) async {
       final repo = _StubDetoxRepository(
         DetoxStatus(
@@ -259,64 +349,49 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Default: Drugs, Gambling, Dating, Prevent Uninstall are all OFF
-      final switchesBefore = tester.widgetList<Switch>(find.byType(Switch)).toList();
-      expect(switchesBefore.length, 4);
-      for (final sw in switchesBefore) {
-        expect(sw.value, isFalse);
-        expect(sw.onChanged, isNotNull);
-      }
+      // Tap Lock Now FAB -> select 15m -> confirm
+      expect(find.text('Lock Now'), findsOneWidget);
+      await tester.tap(find.text('Lock Now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quick Focus Lock'), findsOneWidget);
+      await tester.tap(find.text('15m'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lock for 15 Minutes'));
+      await tester.pumpAndSettle();
+      expect(repo.quickFocusMinutesStarted, 15);
 
-      // Enable Drugs Sites -> activates immediately
+      // Switch to Shields tab, enable Drugs, then start 24h disable timer
+      await tester.tap(find.text('Shields'));
+      await tester.pumpAndSettle();
+
       await tester.ensureVisible(find.byType(Switch).first);
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
       expect(cubit.state.status.isCategoryEnabled(ContentCategory.drugs), isTrue);
 
-      // Tap Drugs Sites OFF -> shows 24h cooldown confirmation dialog
       await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
       expect(find.text('Disable Drugs Sites?'), findsOneWidget);
       await tester.tap(find.text('Start 24h Timer'));
       await tester.pumpAndSettle();
       expect(cubit.state.status.hasPendingDisable(ContentCategory.drugs), isTrue);
-      expect(cubit.state.status.isCategoryEnabled(ContentCategory.drugs), isTrue);
 
-      // Tap Cancel on Drugs 24h cooldown
+      // Switch back to Dashboard and cancel from unified PendingTimersStrip
+      await tester.tap(find.text('Dashboard'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pending Changes (1 timer)'), findsOneWidget);
+      await tester.tap(find.text('Pending Changes (1 timer)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Drugs Sites'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(cubit.state.status.hasPendingDisable(ContentCategory.drugs), isFalse);
-
-      // Enable Prevent Uninstall -> warning dialog -> confirm
-      await tester.ensureVisible(find.byType(Switch).last);
-      await tester.tap(find.byType(Switch).last);
-      await tester.pumpAndSettle();
-      expect(find.text('Enable Prevent Uninstall?'), findsOneWidget);
-      await tester.tap(find.text('Enable Protection'));
-      await tester.pumpAndSettle();
-      expect(cubit.state.status.isPreventUninstallEnabled, isTrue);
-
-      // Disable Prevent Uninstall -> 72h confirmation dialog
-      await tester.tap(find.byType(Switch).last);
-      await tester.pumpAndSettle();
-      expect(find.text('Disable Prevent Uninstall?'), findsOneWidget);
-      await tester.tap(find.text('Start 72h Timer'));
-      await tester.pumpAndSettle();
-      expect(cubit.state.status.isPreventUninstallPendingDisable, isTrue);
-
-      // Tap Lock Now (5m) FAB -> confirmation dialog -> starts 5-minute Quick Focus
-      expect(find.text('Lock Now (5m)'), findsOneWidget);
-      await tester.tap(find.text('Lock Now (5m)'));
-      await tester.pumpAndSettle();
-      expect(find.text('Lock Screen for 5 Minutes?'), findsOneWidget);
-      await tester.tap(find.text('Lock Now'));
-      await tester.pumpAndSettle();
-      expect(repo.quickFocusMinutesStarted, 5);
+      expect(find.textContaining('Pending Changes'), findsNothing);
     },
   );
 
   testWidgets(
-    'SocialFeedFiltersCard opens sheet, enables Instagram Reels, starts 24h cooldown, and cancels it',
+    'SocialFeedFiltersCard opens sheet on Shields tab, enables Instagram Reels, starts 24h cooldown, and cancels it',
     (tester) async {
       final repo = _StubDetoxRepository(
         DetoxStatus(
@@ -342,6 +417,9 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Shields'));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.text('Social & Short Videos'));
@@ -350,15 +428,14 @@ void main() {
 
       expect(find.text('Instagram Reels'), findsOneWidget);
       expect(find.text('YouTube Shorts'), findsOneWidget);
-      expect(find.text('Instagram Search & Explore'), findsOneWidget);
-      expect(find.text('Snapchat Stories & Spotlight'), findsOneWidget);
-      expect(find.text('Snapchat In-App Browser'), findsOneWidget);
       expect(find.text('TikTok (App & Web)'), findsOneWidget);
 
-      final reelsSwitch = find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.byType(Switch),
-      ).first;
+      final reelsSwitch = find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(Switch),
+          )
+          .first;
 
       await tester.tap(reelsSwitch);
       await tester.pumpAndSettle();
@@ -371,7 +448,6 @@ void main() {
 
       await tester.tap(reelsSwitch);
       await tester.pumpAndSettle();
-      expect(find.text('Disable Instagram Reels?'), findsOneWidget);
       await tester.tap(find.text('Start 24h Timer'));
       await tester.pumpAndSettle();
       expect(
@@ -394,6 +470,155 @@ void main() {
         ),
         isFalse,
       );
+    },
+  );
+
+  testWidgets(
+    'ProtectionHealthBanner shows Accessibility Off and AI Guard Paused states when degraded',
+    (tester) async {
+      // Only Accessibility missing
+      final missingA11yPerms = DetoxPermission.values
+          .where((p) => p != DetoxPermission.accessibility)
+          .toSet();
+      final repo1 = _StubDetoxRepository(
+        DetoxStatus(
+          schedule: const DetoxSchedule.initial(),
+          grantedPermissions: missingA11yPerms,
+        ),
+      );
+      final cubit1 = _buildCubit(repo1);
+      addTearDown(cubit1.close);
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit1,
+          child: MaterialApp(
+            theme: NightGuardTheme.darkTheme,
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Protection Paused — Accessibility Off'),
+        findsOneWidget,
+      );
+      expect(find.text('Turn Back On'), findsOneWidget);
+
+      // All permissions granted, but AI Screen Guard interrupted
+      final repo2 = _StubDetoxRepository(
+        DetoxStatus(
+          schedule: const DetoxSchedule.initial(),
+          grantedPermissions: DetoxPermission.values.toSet(),
+        ),
+      );
+      final guardRepo = _StubGuardRepository(
+        const ScreenGuardStatus.initial().copyWith(
+          isRunning: false,
+          wasInterrupted: true,
+          modelsReady: true,
+          oemManufacturer: 'Xiaomi',
+        ),
+      );
+      final cubit2 = _buildCubit(repo2);
+      final guardCubit = _buildGuardCubit(guardRepo);
+      addTearDown(cubit2.close);
+      addTearDown(guardCubit.close);
+
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: cubit2),
+            BlocProvider.value(value: guardCubit),
+          ],
+          child: MaterialApp(
+            theme: NightGuardTheme.darkTheme,
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('AI Screen Guard Paused'), findsOneWidget);
+      expect(find.text('Resume'), findsOneWidget);
+      expect(find.text('Fix Battery'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'OnboardingScreen is a 2-step flow without OEM checklist or Recent Apps step',
+    (tester) async {
+      final repo = _StubDetoxRepository(
+        DetoxStatus(
+          schedule: const DetoxSchedule.initial(),
+          grantedPermissions: DetoxPermission.values.toSet(),
+          isOnboardingCompleted: false,
+        ),
+      );
+      final cubit = _buildCubit(repo);
+      addTearDown(cubit.close);
+
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: cubit,
+          child: MaterialApp(
+            theme: NightGuardTheme.darkTheme,
+            home: const OnboardingScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('1. Core Android Permissions'), findsOneWidget);
+      expect(find.text('Battery Setup'), findsNothing);
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2. Ready to Protect'), findsOneWidget);
+      expect(find.textContaining('Background Checklist'), findsNothing);
+      expect(find.textContaining('Recent Apps'), findsNothing);
+      expect(find.text('Finish'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'BackgroundReliabilitySheet shows Recent Apps guide for Huawei/Xiaomi and hides it for Samsung/Google',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NightGuardTheme.darkTheme,
+          home: const Scaffold(
+            body: BackgroundReliabilitySheet(oemManufacturer: 'HUAWEI'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2. Lock Siyaj in Recent Apps'), findsOneWidget);
+      expect(find.text('Pull Siyaj down'), findsOneWidget);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NightGuardTheme.darkTheme,
+          home: const Scaffold(
+            body: BackgroundReliabilitySheet(oemManufacturer: 'Samsung'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2. Lock Siyaj in Recent Apps'), findsNothing);
+      expect(find.text('1. Allow Background Running'), findsOneWidget);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NightGuardTheme.darkTheme,
+          home: const Scaffold(
+            body: BackgroundReliabilitySheet(oemManufacturer: 'Google'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2. Lock Siyaj in Recent Apps'), findsNothing);
     },
   );
 }

@@ -129,6 +129,7 @@ class DetoxMethodCallHandler(
                         )
                     }
 
+                    val insightsSnapshot = prefs.getInsights7dSnapshot()
                     val state = mapOf(
                         "startHour" to config.startHour,
                         "startMinute" to config.startMinute,
@@ -186,6 +187,15 @@ class DetoxMethodCallHandler(
                         "isOnboardingCompleted" to prefs.isOnboardingCompleted,
                         "todayBlocksCount" to prefs.todayBlocksCount,
                         "totalBlocksCount" to prefs.totalBlocksCount,
+                        "cleanStreakDays" to prefs.cleanStreakDays,
+                        "insights7d" to mapOf(
+                            "days" to insightsSnapshot.days.map { (dayKey, total) ->
+                                mapOf("dayKey" to dayKey, "total" to total)
+                            },
+                            "byCategory" to insightsSnapshot.byCategory,
+                            "byPeriod" to insightsSnapshot.byPeriod,
+                            "peakPeriod" to insightsSnapshot.peakPeriod
+                        ),
                         "userBlockedApps" to prefs.userBlockedApps.sorted(),
                         "userWhitelistedApps" to prefs.userWhitelistedApps.sorted(),
                         "customUserBlockedWebsites" to prefs.customUserBlockedWebsites.sorted(),

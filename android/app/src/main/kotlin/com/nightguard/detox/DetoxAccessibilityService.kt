@@ -10,6 +10,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import com.nightguard.detox.data.database.BlockedDomainsDatabase
 import com.nightguard.detox.data.preferences.DetoxPreferences
+import com.nightguard.detox.domain.engine.BlockInsightsTracker
 import com.nightguard.detox.domain.engine.ContentMatchingEngine
 import com.nightguard.detox.domain.engine.RepeatBlockCooldownEngine
 import com.nightguard.detox.domain.engine.SocialFeedBlockMatch
@@ -339,6 +340,9 @@ class DetoxAccessibilityService : AccessibilityService() {
             lastTriggerTime = now
 
             Log.w(TAG, "Tamper interception triggered: $message")
+            if (::prefs.isInitialized) {
+                prefs.recordBlockEvent(now, source = BlockInsightsTracker.SOURCE_TAMPER)
+            }
             DetoxServiceController.navigateToHome(this)
             DetoxServiceController.handleBlockEnforcement(this, message = message, isTamper = true)
             lockScreenIfSupported()
@@ -355,7 +359,7 @@ class DetoxAccessibilityService : AccessibilityService() {
 
             Log.w(TAG, "Blocked user-blacklisted app: $blockedPkg")
             if (::prefs.isInitialized) {
-                prefs.recordBlockEvent(now)
+                prefs.recordBlockEvent(now, source = BlockInsightsTracker.SOURCE_APP)
             }
             performGlobalAction(GLOBAL_ACTION_HOME)
             DetoxServiceController.navigateToHome(this, clearTask = false)
@@ -373,7 +377,7 @@ class DetoxAccessibilityService : AccessibilityService() {
         try {
             Log.w(TAG, "URL/Content blocked: ${result.category} - ${result.matchedTerm}")
             if (::prefs.isInitialized) {
-                prefs.recordBlockEvent()
+                prefs.recordBlockEvent(source = BlockInsightsTracker.SOURCE_CONTENT)
             }
             performGlobalAction(GLOBAL_ACTION_BACK)
             DetoxServiceController.handleBlockEnforcement(
@@ -397,7 +401,7 @@ class DetoxAccessibilityService : AccessibilityService() {
 
             Log.w(TAG, "Social feed blocked: ${match.featureKey}")
             if (::prefs.isInitialized) {
-                prefs.recordBlockEvent(now)
+                prefs.recordBlockEvent(now, source = BlockInsightsTracker.SOURCE_SOCIAL)
             }
             performGlobalAction(GLOBAL_ACTION_BACK)
             val outcome = DetoxServiceController.handleBlockEnforcement(

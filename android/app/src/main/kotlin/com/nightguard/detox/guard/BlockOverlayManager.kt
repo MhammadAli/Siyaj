@@ -7,6 +7,7 @@ import android.os.Looper
 import android.util.Log
 import com.nightguard.detox.DetoxAccessibilityService
 import com.nightguard.detox.data.preferences.DetoxPreferences
+import com.nightguard.detox.domain.engine.BlockInsightsTracker
 import com.nightguard.detox.platform.accessibility.BrowserViewIdResolver
 import com.nightguard.detox.platform.enforcement.DetoxServiceController
 
@@ -38,7 +39,7 @@ class BlockOverlayManager(
         val reason = formatDetectionReason(result)
         val message = "Reason: $reason"
 
-        runCatching { prefs.recordBlockEvent() }
+        runCatching { prefs.recordBlockEvent(source = BlockInsightsTracker.SOURCE_AI) }
 
         mainHandler.post {
             try {

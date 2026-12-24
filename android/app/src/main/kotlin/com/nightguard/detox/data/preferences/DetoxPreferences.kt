@@ -3,6 +3,7 @@ package com.nightguard.detox.data.preferences
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
+import com.nightguard.detox.domain.engine.BlockInsightsTracker
 import com.nightguard.detox.domain.engine.CooldownState
 import com.nightguard.detox.domain.engine.RepeatBlockCooldownEngine
 import com.nightguard.detox.domain.model.DetoxScheduleConfig
@@ -39,6 +40,8 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
         private const val KEY_TOTAL_BLOCKS_COUNT = "total_blocks_count"
         private const val KEY_TODAY_BLOCKS_COUNT = "today_blocks_count"
         private const val KEY_TODAY_BLOCKS_DAY_KEY = "today_blocks_day_key"
+        private const val KEY_INSIGHTS_DAILY_7D = "insights_daily_7d"
+        private const val KEY_CLEAN_STREAK_ANCHOR_DAY = "clean_streak_anchor_day"
         private const val KEY_SCHEDULE_WINDOWS = "schedule_windows_serialized"
         private const val KEY_QUICK_LOCK_END_MS = "quick_lock_end_ms"
         private const val KEY_USER_BLOCKED_APPS = "user_blocked_apps"
@@ -261,16 +264,43 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
         get() = readStringSetCopy(KEY_USER_WHITELISTED_PHRASES)
         set(value) = writeStringSetCopy(KEY_USER_WHITELISTED_PHRASES, value)
 
-    override fun recordBlockEvent(nowMs: Long) {
+    override val cleanStreakDays: Int
+        get() {
+            val today = BlockInsightsTracker.dayKeyForMillis(System.currentTimeMillis())
+            val anchor = prefs.getString(KEY_CLEAN_STREAK_ANCHOR_DAY, null)
+            if (anchor.isNullOrBlank()) {
+                prefs.edit().putString(KEY_CLEAN_STREAK_ANCHOR_DAY, today).apply()
+                return 0
+            }
+            return BlockInsightsTracker.daysBetweenDayKeys(anchor, today)
+        }
+
+    override fun getInsights7dSnapshot(nowMs: Long): BlockInsightsTracker.InsightsSnapshot {
+        val buckets = BlockInsightsTracker.deserialize(prefs.getString(KEY_INSIGHTS_DAILY_7D, null))
+        return BlockInsightsTracker.buildSnapshot(buckets, nowMs)
+    }
+
+    override fun recordBlockEvent(nowMs: Long, source: String) {
         val today = currentDayKey(nowMs)
         val storedDay = prefs.getString(KEY_TODAY_BLOCKS_DAY_KEY, null)
         val nextToday = if (storedDay == today) prefs.getInt(KEY_TODAY_BLOCKS_COUNT, 0) + 1 else 1
         val nextTotal = prefs.getInt(KEY_TOTAL_BLOCKS_COUNT, 0) + 1
-        prefs.edit()
+
+        val currentBuckets = BlockInsightsTracker.deserialize(prefs.getString(KEY_INSIGHTS_DAILY_7D, null))
+        val updatedBuckets = BlockInsightsTracker.recordEvent(currentBuckets, nowMs, source)
+
+        val editor = prefs.edit()
             .putString(KEY_TODAY_BLOCKS_DAY_KEY, today)
             .putInt(KEY_TODAY_BLOCKS_COUNT, nextToday)
             .putInt(KEY_TOTAL_BLOCKS_COUNT, nextTotal)
-            .apply()
+            .putString(KEY_INSIGHTS_DAILY_7D, BlockInsightsTracker.serialize(updatedBuckets))
+
+        if (BlockInsightsTracker.shouldResetCleanStreak(source)) {
+            editor.putString(KEY_CLEAN_STREAK_ANCHOR_DAY, today)
+        } else if (prefs.getString(KEY_CLEAN_STREAK_ANCHOR_DAY, null).isNullOrBlank()) {
+            editor.putString(KEY_CLEAN_STREAK_ANCHOR_DAY, today)
+        }
+        editor.apply()
     }
 
     override fun startPreventUninstallDisableCooldown(): Long =
@@ -433,6 +463,11 @@ class DetoxPreferences(context: Context) : DetoxSettingsRepository {
             val (next, outcome) = RepeatBlockCooldownEngine.recordStrike(current, nowWallMs, nowElapsedMs)
             if (next != current) {
                 writeRepeatBlockStateLocked(next)
+            }
+            if (outcome is RepeatBlockCooldownEngine.StrikeOutcome.CooldownTriggered) {
+                prefs.edit()
+                    .putString(KEY_CLEAN_STREAK_ANCHOR_DAY, BlockInsightsTracker.dayKeyForMillis(nowWallMs))
+                    .apply()
             }
             return outcome
         }

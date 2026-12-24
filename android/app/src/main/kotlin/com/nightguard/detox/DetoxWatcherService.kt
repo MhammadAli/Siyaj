@@ -12,6 +12,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.util.Log
 import com.nightguard.detox.data.preferences.DetoxPreferences
+import com.nightguard.detox.domain.engine.BlockInsightsTracker
 import com.nightguard.detox.platform.enforcement.DetoxServiceController
 import com.nightguard.detox.platform.enforcement.ProtectionNotificationManager
 
@@ -134,9 +135,15 @@ class DetoxWatcherService : Service() {
         lastTriggeredTime = now
 
         Log.d(TAG, "Restricted screen detected: $pkg / $cls")
+        prefs.recordBlockEvent(now, source = BlockInsightsTracker.SOURCE_TAMPER)
         DetoxServiceController.navigateToHome(this)
         DetoxAccessibilityService.instance?.lockScreenIfSupported()
         DetoxServiceController.handleBlockEnforcement(this, isTamper = true)
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        Log.d(TAG, "Task removed; watcher remains active")
     }
 
     override fun onDestroy() {

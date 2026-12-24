@@ -7,11 +7,10 @@ import '../../../core/widgets/surface_card.dart';
 import '../../../domain/entities/detox_permission.dart';
 import '../../cubit/detox_cubit.dart';
 import '../../cubit/detox_state.dart';
-import '../../cubit/screen_guard_cubit.dart';
 import '../home/widgets/permission_tile.dart';
 import '../schedule/schedule_screen.dart';
 
-/// 3-step guided onboarding and OEM background protection checklist.
+/// Clean 2-step guided onboarding: Permissions -> Ready.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -21,46 +20,6 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int _stepIndex = 0;
-  final Set<int> _checkedOemSteps = {};
-
-  List<String> _oemStepsFor(String manufacturer) {
-    final m = manufacturer.toLowerCase();
-    if (m.contains('huawei') || m.contains('honor')) {
-      return const [
-        'Open Settings -> Battery -> App launch, find Siyaj, and turn OFF "Manage automatically".',
-        'Enable Auto-launch, Secondary launch, and Run in background.',
-        'Lock Siyaj in Recent Apps by swiping down on its card so EMUI does not stop AI Screen Guard.',
-      ];
-    }
-    if (m.contains('xiaomi') || m.contains('redmi') || m.contains('poco')) {
-      return const [
-        'Enable Autostart for Siyaj in MIUI Security settings.',
-        'Set Battery Saver to "No restrictions" for Siyaj.',
-        'Lock Siyaj in Recent Apps so MIUI memory cleaner preserves background shields.',
-      ];
-    }
-    if (m.contains('samsung')) {
-      return const [
-        'Open Device Care -> Battery -> Background usage limits and add Siyaj to "Never sleeping apps".',
-        'Set Siyaj Battery usage to "Unrestricted".',
-      ];
-    }
-    if (m.contains('oppo') || m.contains('realme') || m.contains('oneplus')) {
-      return const [
-        'Allow Auto-launch / Startup and "Allow background activity" in App Battery management.',
-        'Lock Siyaj in Recent Tasks to keep background protection running overnight.',
-      ];
-    }
-    if (m.contains('vivo') || m.contains('iqoo')) {
-      return const [
-        'Enable High background power consumption and Autostart for Siyaj.',
-      ];
-    }
-    return const [
-      'Ensure Battery Optimization is set to Unrestricted / Don\'t optimize for Siyaj.',
-      'Avoid force-closing Siyaj from Recent Apps while protection is active.',
-    ];
-  }
 
   Future<void> _finish({bool openSchedule = false}) async {
     await context.read<DetoxCubit>().completeOnboarding();
@@ -76,15 +35,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ScreenGuardCubit? guardCubit;
-    try {
-      guardCubit = BlocProvider.of<ScreenGuardCubit>(context, listen: true);
-    } catch (_) {
-      guardCubit = null;
-    }
-    final oemName = guardCubit?.state.status.oemManufacturer ?? 'Android';
-    final oemSteps = _oemStepsFor(oemName);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -116,15 +66,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         current: _stepIndex,
                         label: 'Permissions',
                       ),
-                      const Expanded(child: Divider(indent: 8, endIndent: 8)),
+                      const Expanded(child: Divider(indent: 12, endIndent: 12)),
                       _StepDot(
                         index: 1,
-                        current: _stepIndex,
-                        label: 'Battery Setup',
-                      ),
-                      const Expanded(child: Divider(indent: 8, endIndent: 8)),
-                      _StepDot(
-                        index: 2,
                         current: _stepIndex,
                         label: 'Ready',
                       ),
@@ -182,93 +126,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             ],
                           ],
                         ),
-                        1 => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              '2. $oemName Background Checklist',
-                              style: const TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w800,
-                                color: NightGuardColors.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              '$oemName devices can stop background shields unless exempted. Complete these quick checks:',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: NightGuardColors.textSecondary,
-                                height: 1.4,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            if (guardCubit != null) ...[
-                              FilledButton.icon(
-                                onPressed: guardCubit.openOemBatterySettings,
-                                icon: const Icon(
-                                  Icons.battery_saver_rounded,
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  'Open $oemName Battery & Autostart Settings',
-                                ),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: NightGuardColors.indigo,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 14,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                            ],
-                            for (var i = 0; i < oemSteps.length; i++) ...[
-                              if (i > 0) const SizedBox(height: 10),
-                              SurfaceCard(
-                                onTap: () {
-                                  setState(() {
-                                    if (_checkedOemSteps.contains(i)) {
-                                      _checkedOemSteps.remove(i);
-                                    } else {
-                                      _checkedOemSteps.add(i);
-                                    }
-                                  });
-                                },
-                                padding: const EdgeInsets.all(14),
-                                borderRadius: 16,
-                                backgroundColor: NightGuardColors.canvas,
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      _checkedOemSteps.contains(i)
-                                          ? Icons.check_box_rounded
-                                          : Icons.check_box_outline_blank_rounded,
-                                      color: _checkedOemSteps.contains(i)
-                                          ? NightGuardColors.emerald
-                                          : NightGuardColors.textMuted,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        oemSteps[i],
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          color: NightGuardColors.textPrimary,
-                                          height: 1.35,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
                         _ => Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             const Text(
-                              '3. Ready to Protect',
+                              '2. Ready to Protect',
                               style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
@@ -337,7 +199,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                         const SizedBox(width: 12),
                       ],
-                      if (_stepIndex < 2)
+                      if (_stepIndex < 1)
                         Expanded(
                           flex: 2,
                           child: FilledButton(

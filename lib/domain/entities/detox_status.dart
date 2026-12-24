@@ -1,3 +1,4 @@
+import 'block_insights.dart';
 import 'content_category.dart';
 import 'custom_lists_config.dart';
 import 'detox_permission.dart';
@@ -20,6 +21,8 @@ class DetoxStatus {
   final bool isOnboardingCompleted;
   final int todayBlocksCount;
   final int totalBlocksCount;
+  final int cleanStreakDays;
+  final BlockInsights insights;
   final CustomListsConfig customLists;
 
   const DetoxStatus({
@@ -36,6 +39,8 @@ class DetoxStatus {
     this.isOnboardingCompleted = true,
     this.todayBlocksCount = 0,
     this.totalBlocksCount = 0,
+    this.cleanStreakDays = 0,
+    this.insights = const BlockInsights.empty(),
     this.customLists = const CustomListsConfig.empty(),
   });
 
@@ -53,6 +58,8 @@ class DetoxStatus {
       isOnboardingCompleted = true,
       todayBlocksCount = 0,
       totalBlocksCount = 0,
+      cleanStreakDays = 0,
+      insights = const BlockInsights.empty(),
       customLists = const CustomListsConfig.empty();
 
   bool isGranted(DetoxPermission permission) =>
@@ -113,6 +120,8 @@ class DetoxStatus {
     bool? isOnboardingCompleted,
     int? todayBlocksCount,
     int? totalBlocksCount,
+    int? cleanStreakDays,
+    BlockInsights? insights,
     CustomListsConfig? customLists,
   }) {
     return DetoxStatus(
@@ -139,6 +148,8 @@ class DetoxStatus {
           isOnboardingCompleted ?? this.isOnboardingCompleted,
       todayBlocksCount: todayBlocksCount ?? this.todayBlocksCount,
       totalBlocksCount: totalBlocksCount ?? this.totalBlocksCount,
+      cleanStreakDays: cleanStreakDays ?? this.cleanStreakDays,
+      insights: insights ?? this.insights,
       customLists: customLists ?? this.customLists,
     );
   }
@@ -202,6 +213,8 @@ class DetoxStatus {
         other.isOnboardingCompleted != isOnboardingCompleted ||
         other.todayBlocksCount != todayBlocksCount ||
         other.totalBlocksCount != totalBlocksCount ||
+        other.cleanStreakDays != cleanStreakDays ||
+        other.insights != insights ||
         other.customLists != customLists) {
       return false;
     }
@@ -247,6 +260,8 @@ class DetoxStatus {
     isOnboardingCompleted,
     todayBlocksCount,
     totalBlocksCount,
+    cleanStreakDays,
+    insights,
     customLists,
   );
 }

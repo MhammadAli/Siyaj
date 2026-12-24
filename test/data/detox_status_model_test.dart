@@ -69,6 +69,16 @@ void main() {
         'blockTikTokDisableUnlockAtMillis': 1700000086900,
         'todayBlocksCount': 3,
         'totalBlocksCount': 12,
+        'cleanStreakDays': 5,
+        'insights7d': {
+          'days': [
+            {'dayKey': '2026-12-23', 'total': 2},
+            {'dayKey': '2026-12-24', 'total': 3},
+          ],
+          'byCategory': {'content': 3, 'social': 2},
+          'byPeriod': {'night': 4, 'evening': 1},
+          'peakPeriod': 'night',
+        },
         'isOnboardingCompleted': false,
         'userBlockedApps': ['com.example.badapp'],
         'customBlockedPhrases': ['badphrase'],
@@ -141,6 +151,15 @@ void main() {
       expect(entity.enabledSocialFeaturesCount, 4);
       expect(entity.todayBlocksCount, 3);
       expect(entity.totalBlocksCount, 12);
+      expect(entity.cleanStreakDays, 5);
+      expect(entity.insights.total7d, 5);
+      expect(entity.insights.days.length, 2);
+      expect(entity.insights.days.last.dayKey, '2026-12-24');
+      expect(entity.insights.days.last.total, 3);
+      expect(entity.insights.byCategory['content'], 3);
+      expect(entity.insights.byCategory['social'], 2);
+      expect(entity.insights.byPeriod['night'], 4);
+      expect(entity.insights.peakPeriod, 'night');
       expect(entity.isOnboardingCompleted, isFalse);
       expect(entity.customLists.blockedApps, ['com.example.badapp']);
       expect(entity.customLists.blockedPhrases, ['badphrase']);
